@@ -1,0 +1,53 @@
+# ═══════════════════════════════════════════════════════════════
+# MIDNIGHT - DEPENDENCIAS
+# ═══════════════════════════════════════════════════════════════
+
+# IA y NLP
+# requests>=2.31.0  # Ya incluido con otros
+
+# Text-to-Speech
+edge-tts>=6.1.9
+
+# Audio
+sounddevice>=0.4.6
+soundfile>=0.12.1
+SpeechRecognition>=3.10.0
+
+# Web y búsquedas
+beautifulsoup4>=4.12.0
+lxml>=4.9.3
+duckduckgo-search>=3.9.0
+
+# WhatsApp automático
+pywhatkit>=5.4
+pyautogui>=0.9.54
+pyperclip>=1.8.2
+
+# Visión y cámara
+opencv-python>=4.8.0
+
+# Sistema
+psutil>=5.9.0
+keyboard>=0.13.5
+
+# Selenium (opcional - para WhatsApp avanzado)
+# selenium>=4.15.0
+
+# Utilidades
+requests>=2.31.0
+python-dateutil>=2.8.2
+
+# ═══════════════════════════════════════════════════════════════
+# NOTAS
+# ═══════════════════════════════════════════════════════════════
+#
+# Para instalar todo:
+#   pip install -r requirements.txt
+#
+# Para WhatsApp con Selenium (opcional):
+#   pip install selenium
+#   Descargar ChromeDriver: https://chromedriver.chromium.org/
+#
+# Ollama se instala por separado:
+#   https://ollama.com/download
+#

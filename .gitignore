@@ -1,0 +1,118 @@
+# ═══════════════════════════════════════════════════════════════
+# DATOS SENSIBLES - NO SUBIR
+# ═══════════════════════════════════════════════════════════════
+
+# Contactos y números de teléfono
+contactos.json
+
+# Protocolos personalizados
+protocolos_data.json
+
+# Memoria personal
+memoria.json
+
+# Historial de conversaciones
+historial.json
+
+# Cola de mensajes de WhatsApp
+cola_whatsapp.json
+
+# Gastos personales
+gastos.json
+
+# Sesión de WhatsApp (Selenium)
+whatsapp_session/
+
+# ═══════════════════════════════════════════════════════════════
+# ARCHIVOS DE PYTHON
+# ═══════════════════════════════════════════════════════════════
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# ═══════════════════════════════════════════════════════════════
+# IDEs Y EDITORES
+# ═══════════════════════════════════════════════════════════════
+
+# VSCode
+.vscode/
+*.code-workspace
+
+# PyCharm
+.idea/
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# ═══════════════════════════════════════════════════════════════
+# SISTEMA OPERATIVO
+# ═══════════════════════════════════════════════════════════════
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# ═══════════════════════════════════════════════════════════════
+# LOGS Y TEMPORALES
+# ═══════════════════════════════════════════════════════════════
+
+*.log
+*.tmp
+*.temp
+*.lock
+interfaz.lock
+
+# ═══════════════════════════════════════════════════════════════
+# OTROS
+# ═══════════════════════════════════════════════════════════════
+
+# Variables de entorno
+.env
+.env.local
+
+# Backups
+*.bak
+*.backup
+
+# Archivos de prueba temporales
+test_*.txt
+temp_*
