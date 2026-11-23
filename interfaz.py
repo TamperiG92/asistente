@@ -40,8 +40,17 @@ FONDO = "#0a0014"
 INSTANCE_LOCK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "interfaz.lock")
 tareas_programadas = []
 
+# Estado de procesamiento
+procesamiento_activo = True
+procesamiento_pausado = False
+tarea_actual = None
+
 @perf_monitor.measure  # Medir tiempo de respuesta de Ollama
 def consultar_ollama(mensajes, sistema):
+    """
+    Consulta Ollama con manejo de errores mejorado.
+    Detecta específicamente si Ollama está desconectado.
+    """
     try:
         historial_ollama = [{"role": "system", "content": sistema}]
         historial_ollama.extend(mensajes)
@@ -54,11 +63,33 @@ def consultar_ollama(mensajes, sistema):
             },
             timeout=30
         )
+
+        if response.status_code != 200:
+            print(f"⚠️ Error HTTP {response.status_code}: {response.text}")
+            return f"⚠️ Petición incompleta (HTTP {response.status_code})"
+
         data = response.json()
         return data["message"]["content"]
+
+    except requests.exceptions.ConnectionError:
+        print("❌ Error: Ollama no está conectado")
+        return "❌ No puedo conectarme con Ollama. Por favor, inicia Ollama con:\n  ollama serve\no usa INICIAR_MIDNIGHT_COMPLETO.bat"
+
+    except requests.exceptions.Timeout:
+        print("❌ Error: Timeout esperando respuesta de Ollama")
+        return "⚠️ Petición incompleta (timeout). Ollama tardó demasiado en responder."
+
+    except KeyError as e:
+        print(f"❌ Error en formato de respuesta: {e}")
+        return f"⚠️ Petición incompleta. Respuesta de Ollama en formato inesperado."
+
+    except json.JSONDecodeError:
+        print("❌ Error: Respuesta de Ollama no es JSON válido")
+        return "⚠️ Petición incompleta. Ollama envió una respuesta inválida."
+
     except Exception as e:
-        print(f"Error Ollama: {e}")
-        return "No pude conectarme con Ollama. ¿Está corriendo?"
+        print(f"❌ Error inesperado: {type(e).__name__}: {e}")
+        return f"⚠️ Petición incompleta ({type(e).__name__}). Error inesperado al procesar."
 
 historial = []
 MAX_HISTORIAL = 20
@@ -244,6 +275,48 @@ class VentanaMidnight:
         sep2 = tk.Frame(self.ventana, bg="#2a0040", height=1)
         sep2.pack(fill="x")
 
+        # ── Barra de control ──────────────────────────────────────────────
+        self.frame_controles = tk.Frame(self.ventana, bg="#0d001a", height=32)
+        self.frame_controles.pack(fill="x")
+        self.frame_controles.pack_propagate(False)
+
+        # Botón Pausar
+        self.btn_pausar = tk.Label(self.frame_controles, text="⏸ Pausar",
+                                    bg="#0d001a", fg="#886699",
+                                    font=("Consolas", 8),
+                                    cursor="hand2",
+                                    padx=8, pady=4)
+        self.btn_pausar.pack(side="left", padx=4)
+        self.btn_pausar.bind("<Button-1>", self.pausar_procesamiento)
+
+        # Botón Reanudar (inicialmente oculto)
+        self.btn_reanudar = tk.Label(self.frame_controles, text="▶ Reanudar",
+                                      bg="#0d001a", fg=MORADO_NEON,
+                                      font=("Consolas", 8),
+                                      cursor="hand2",
+                                      padx=8, pady=4)
+        # No se empaqueta aún
+
+        # Botón Cancelar
+        self.btn_cancelar = tk.Label(self.frame_controles, text="⏹ Cancelar",
+                                      bg="#0d001a", fg="#aa4466",
+                                      font=("Consolas", 8),
+                                      cursor="hand2",
+                                      padx=8, pady=4)
+        self.btn_cancelar.pack(side="left", padx=4)
+        self.btn_cancelar.bind("<Button-1>", self.cancelar_procesamiento)
+
+        # Etiqueta de estado de procesamiento
+        self.lbl_control_estado = tk.Label(self.frame_controles,
+                                            text="",
+                                            bg="#0d001a", fg="#664488",
+                                            font=("Consolas", 7))
+        self.lbl_control_estado.pack(side="right", padx=8)
+
+        # Separador
+        sep_controles = tk.Frame(self.ventana, bg="#2a0040", height=1)
+        sep_controles.pack(fill="x")
+
         # ── Entrada de texto ──────────────────────────────────────────────
         self.frame_entrada = tk.Frame(self.ventana, bg="#0d001a", height=42)
         self.frame_entrada.pack(fill="x")
@@ -281,6 +354,10 @@ class VentanaMidnight:
         self.procesando = False
         self.pulso = 0.0
         self.angulo = 0.0
+
+        # Debounce para input del usuario
+        self._ultimo_envio = 0
+        self._debounce_delay = 0.3  # 300ms entre comandos
         self.activo = True
         self.x_arrastre = 0
         self.y_arrastre = 0
@@ -584,11 +661,16 @@ class VentanaMidnight:
 
         self.canvas.delete("orbital")
 
+    @throttle(wait=0.040)  # Throttle a 40ms (25 FPS) para reducir CPU
+    def _actualizar_valores_animacion(self):
+        """Actualiza los valores de la animación (con throttle para reducir CPU)"""
+        self.pulso += 0.05
+        self.angulo += 0.006
+
     def animar(self):
         if not self.activo:
             return
-        self.pulso += 0.05
-        self.angulo += 0.006
+        self._actualizar_valores_animacion()
         self.dibujar_eclipse()
         self.ventana.after(40, self.animar)
 
@@ -602,10 +684,31 @@ class VentanaMidnight:
         self.ventana.geometry(f"+{x}+{y}")
 
     def enviar_texto(self, event=None):
+        """Envía texto con debounce para evitar spam de comandos"""
         texto = self.entry_texto.get().strip()
         if not texto:
             return
+
+        # Debounce: evitar envíos muy rápidos
+        tiempo_actual = time.time()
+        tiempo_desde_ultimo = tiempo_actual - self._ultimo_envio
+
+        if tiempo_desde_ultimo < self._debounce_delay:
+            # Muy rápido, esperar un poco
+            tiempo_restante = self._debounce_delay - tiempo_desde_ultimo
+            self.ventana.after(
+                int(tiempo_restante * 1000),
+                lambda: self._enviar_texto_real(texto)
+            )
+            return
+
+        self._enviar_texto_real(texto)
+
+    def _enviar_texto_real(self, texto):
+        """Envío real del texto (después del debounce)"""
+        self._ultimo_envio = time.time()
         self.entry_texto.delete(0, "end")
+
         if self.activo:
             # Agregar el mensaje del usuario al chat desde el hilo principal
             self.agregar_mensaje_chat("usuario", texto)
@@ -625,6 +728,65 @@ class VentanaMidnight:
         except:
             pass
         self.ventana.destroy()
+
+    def pausar_procesamiento(self, event=None):
+        """Pausa el procesamiento actual"""
+        global procesamiento_pausado
+        procesamiento_pausado = True
+
+        # Actualizar UI
+        self.btn_pausar.pack_forget()
+        self.btn_reanudar.pack(side="left", padx=4)
+        self.btn_reanudar.bind("<Button-1>", self.reanudar_procesamiento)
+
+        self.lbl_control_estado.config(text="⏸ PAUSADO", fg="#ffaa66")
+        self.agregar_mensaje_sistema("⏸ Procesamiento pausado. Click en 'Reanudar' para continuar.")
+        print("⏸ Procesamiento pausado por el usuario")
+
+    def reanudar_procesamiento(self, event=None):
+        """Reanuda el procesamiento"""
+        global procesamiento_pausado
+        procesamiento_pausado = False
+
+        # Actualizar UI
+        self.btn_reanudar.pack_forget()
+        self.btn_pausar.pack(side="left", padx=4)
+
+        self.lbl_control_estado.config(text="▶ Activo", fg=MORADO_NEON)
+        self.agregar_mensaje_sistema("▶ Procesamiento reanudado.")
+        print("▶ Procesamiento reanudado")
+
+        # Limpiar el texto después de 2 segundos
+        self.ventana.after(2000, lambda: self.lbl_control_estado.config(text=""))
+
+    def cancelar_procesamiento(self, event=None):
+        """Cancela la tarea actual en ejecución"""
+        global procesamiento_activo, tarea_actual
+
+        if self.procesando:
+            # Si algo se está procesando, cancelarlo
+            procesamiento_activo = False
+            self.procesando = False
+
+            self.lbl_control_estado.config(text="⏹ CANCELADO", fg="#ff6666")
+            self.agregar_mensaje_sistema("⏹ Procesamiento cancelado. Listo para nueva petición.")
+            print("⏹ Procesamiento cancelado por el usuario")
+
+            # Restaurar estado
+            self.ventana.after(2000, lambda: (
+                setattr(globals(), 'procesamiento_activo', True),
+                self.lbl_control_estado.config(text="")
+            ))
+        else:
+            # No hay nada procesándose
+            self.agregar_mensaje_sistema("ℹ️ No hay ningún procesamiento activo para cancelar.")
+
+    def agregar_mensaje_sistema(self, texto):
+        """Agrega un mensaje del sistema al chat"""
+        self.chat_text.config(state="normal")
+        self.chat_text.insert("end", f"[Sistema] {texto}\n", "sistema")
+        self.chat_text.config(state="disabled")
+        self.chat_text.see("end")
 
     async def hablar(self, texto, idioma="es"):
         self.hablando = True
@@ -1925,8 +2087,17 @@ Responde SOLO con el código Python de una función llamada 'protocolo_{nombre.r
         return None
 
     async def procesar_comando(self, texto):
-        global historial, accion_pendiente
+        global historial, accion_pendiente, procesamiento_pausado, procesamiento_activo
         try:
+            # Verificar si el procesamiento está pausado
+            while procesamiento_pausado:
+                await asyncio.sleep(0.5)  # Esperar mientras está pausado
+
+            # Verificar si fue cancelado
+            if not procesamiento_activo:
+                procesamiento_activo = True  # Restaurar para próxima petición
+                return
+
             texto_lower = texto.lower()
             idioma = self.detectar_idioma(texto)
 
@@ -1937,6 +2108,7 @@ Responde SOLO con el código Python de una función llamada 'protocolo_{nombre.r
                 self.agregar_mensaje_chat("usuario", texto)
             self._chat_usuario_ya_agregado = False
 
+            self.procesando = True
             self._set_estado("procesando")
 
             async def _responder(respuesta_texto, lang="es"):
