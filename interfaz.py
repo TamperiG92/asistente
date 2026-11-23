@@ -30,6 +30,14 @@ import protocolos as proto_mod
 # Importar optimizaciones
 from optimizaciones import cached, debounce, LazyLoader, perf_monitor, throttle
 
+# Importar monitor de WhatsApp
+try:
+    from whatsapp_monitor import WhatsAppMonitor, cerrar_whatsapp_completo
+    WHATSAPP_MONITOR_DISPONIBLE = True
+except ImportError:
+    WHATSAPP_MONITOR_DISPONIBLE = False
+    print("⚠️ WhatsApp Monitor no disponible (instala Selenium: pip install selenium)")
+
 # Lazy load para módulos pesados
 cv2 = LazyLoader('cv2')
 
@@ -361,6 +369,11 @@ class VentanaMidnight:
         self.activo = True
         self.x_arrastre = 0
         self.y_arrastre = 0
+
+        # Monitor de WhatsApp
+        self.whatsapp_monitor = None
+        self.whatsapp_monitoreando = False
+        self.pendiente_responder = None  # (contacto, mensaje) si está esperando respuesta
 
         self.canvas.bind("<ButtonPress-1>", self.iniciar_arrastre)
         self.canvas.bind("<B1-Motion>", self.mover_ventana)
@@ -719,6 +732,14 @@ class VentanaMidnight:
 
     def cerrar(self):
         self.activo = False
+
+        # Cerrar monitor de WhatsApp si está activo
+        if self.whatsapp_monitor:
+            try:
+                self.whatsapp_monitor.cerrar()
+            except:
+                pass
+
         try:
             os.remove(INSTANCE_LOCK)
         except:
@@ -787,6 +808,28 @@ class VentanaMidnight:
         self.chat_text.insert("end", f"[Sistema] {texto}\n", "sistema")
         self.chat_text.config(state="disabled")
         self.chat_text.see("end")
+
+    def callback_notificacion_whatsapp(self, remitente, mensaje, cantidad):
+        """Callback cuando llega un mensaje de WhatsApp"""
+        # Agregar al chat
+        texto_notif = f"📱 Mensaje de {remitente}: \"{mensaje[:50]}{'...' if len(mensaje) > 50 else ''}\""
+        if cantidad > 1:
+            texto_notif += f" (+{cantidad-1} más)"
+
+        self.agregar_mensaje_chat("midnight", texto_notif)
+
+        # Guardar pendiente para responder
+        self.pendiente_responder = (remitente, mensaje)
+
+        # Preguntar si quiere contestar
+        pregunta = f"¿Quieres contestarle a {remitente}?"
+        self.agregar_mensaje_chat("midnight", pregunta)
+
+        # Hablar la notificación
+        asyncio.run_coroutine_threadsafe(
+            self.hablar(f"Te llegó un mensaje de {remitente}. {pregunta}"),
+            self.loop_asyncio
+        )
 
     async def hablar(self, texto, idioma="es"):
         self.hablando = True
@@ -891,10 +934,29 @@ class VentanaMidnight:
             return f"Error al acceder a la URL: {e}"
 
     def cerrar_app(self, nombre):
+        # WhatsApp usa función especial
+        if "whatsapp" in nombre.lower():
+            if WHATSAPP_MONITOR_DISPONIBLE:
+                cerrados = cerrar_whatsapp_completo()
+                return cerrados > 0
+            else:
+                # Fallback: cerrar por nombre de proceso
+                muertos = 0
+                for proc in psutil.process_iter(['name', 'pid']):
+                    try:
+                        nombre_proc = proc.info['name'].lower()
+                        if 'whatsapp' in nombre_proc:
+                            proc.kill()
+                            muertos += 1
+                    except:
+                        pass
+                return muertos > 0
+
+        # Otras aplicaciones
         nombres_proceso = {
             "spotify": "Spotify.exe", "word": "WINWORD.EXE", "excel": "EXCEL.EXE",
             "chrome": "chrome.exe", "calculadora": "CalculatorApp.exe",
-            "notepad": "notepad.exe", "bloc de notas": "notepad.exe", "whatsapp": "WhatsApp.Root.exe"
+            "notepad": "notepad.exe", "bloc de notas": "notepad.exe"
         }
         for key in nombres_proceso:
             if key in nombre.lower():
@@ -1527,12 +1589,72 @@ Responde SOLO con el código Python de una función llamada 'protocolo_{nombre.r
                     return f"Mensaje enviado a {contacto}."
                 return "No pude enviar el mensaje."
 
+        # ═══════════════════════════════════════════════════════════════
+        # COMANDOS DE WHATSAPP MONITOR
+        # ═══════════════════════════════════════════════════════════════
+
+        # Responder sí/no cuando hay mensaje pendiente
+        if self.pendiente_responder and any(p in texto_lower for p in ["sí", "si", "claro", "dale", "ok", "yes"]):
+            contacto, mensaje_original = self.pendiente_responder
+            self.pendiente_responder = None
+            return f"¿Qué le quieres contestar a {contacto}?"
+
+        elif self.pendiente_responder and any(p in texto_lower for p in ["no", "nop", "nope", "luego", "después"]):
+            contacto, _ = self.pendiente_responder
+            self.pendiente_responder = None
+            return f"Entendido, no le responderé a {contacto} por ahora."
+
+        # Ver mensajes sin abrir WhatsApp
         elif any(p in texto_lower for p in ["quien me escribio", "quién me escribió", "quien escribio",
                                               "quién escribió", "mensajes whatsapp", "quien me escribió",
                                               "quien te escribio", "quién te escribió", "nuevo mensaje",
-                                              "nuevos mensajes"]):
-            webbrowser.open("https://web.whatsapp.com")
-            return "Abriendo WhatsApp para que veas tus mensajes."
+                                              "nuevos mensajes", "que mensajes tengo", "qué mensajes",
+                                              "mensajes nuevos"]):
+            if WHATSAPP_MONITOR_DISPONIBLE and self.whatsapp_monitor:
+                try:
+                    mensajes = self.whatsapp_monitor.obtener_mensajes_no_leidos()
+                    if mensajes:
+                        respuesta = f"Tienes {len(mensajes)} chat(s) con mensajes nuevos:\n"
+                        for nombre, mensaje, cantidad in mensajes:
+                            respuesta += f"\n• {nombre}: \"{mensaje[:50]}{'...' if len(mensaje) > 50 else ''}\""
+                            if cantidad > 1:
+                                respuesta += f" (+{cantidad-1} más)"
+                        return respuesta
+                    else:
+                        return "No tienes mensajes nuevos en WhatsApp."
+                except Exception as e:
+                    print(f"Error al obtener mensajes: {e}")
+                    webbrowser.open("https://web.whatsapp.com")
+                    return "No pude consultar los mensajes. Abriendo WhatsApp Web."
+            else:
+                webbrowser.open("https://web.whatsapp.com")
+                return "Abriendo WhatsApp para que veas tus mensajes."
+
+        # Iniciar monitoreo de WhatsApp
+        elif any(p in texto_lower for p in ["monitorear whatsapp", "monitorear wa", "activar notificaciones whatsapp",
+                                              "iniciar monitoreo", "vigilar whatsapp"]):
+            if not WHATSAPP_MONITOR_DISPONIBLE:
+                return "⚠️ Monitor de WhatsApp no disponible. Instala Selenium con: pip install selenium"
+
+            if not self.whatsapp_monitor:
+                self.whatsapp_monitor = WhatsAppMonitor(callback_notificacion=self.callback_notificacion_whatsapp)
+                if self.whatsapp_monitor.iniciar_whatsapp_web():
+                    self.whatsapp_monitor.iniciar_monitoreo()
+                    self.whatsapp_monitoreando = True
+                    return "✅ Monitoreo de WhatsApp iniciado. Te avisaré cuando lleguen mensajes."
+                else:
+                    return "❌ No pude iniciar WhatsApp Web. Verifica tu conexión."
+            else:
+                return "⚠️ Ya está monitoreando WhatsApp."
+
+        # Detener monitoreo
+        elif any(p in texto_lower for p in ["detener monitoreo", "parar monitoreo", "desactivar notificaciones whatsapp"]):
+            if self.whatsapp_monitor:
+                self.whatsapp_monitor.detener_monitoreo()
+                self.whatsapp_monitoreando = False
+                return "⏹️ Monitoreo de WhatsApp detenido."
+            else:
+                return "⚠️ No hay monitoreo activo."
 
         abre = any(p in texto_lower for p in ["abre", "abrir", "abriendo", "abrime", "ábrame"])
 
