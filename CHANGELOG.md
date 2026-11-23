@@ -1,5 +1,64 @@
 # 📝 CHANGELOG - Midnight
 
+## [2.1.2] - 2026-11-22
+
+### ⚡ Optimizaciones completadas
+
+**Debounce + Throttle:**
+- ✅ Debounce en input del usuario (300ms entre comandos)
+- ✅ Throttle en animación del orbe (25 FPS, reduce CPU)
+- ✅ Previene spam de comandos
+
+### 🛡️ Manejo de errores mejorado
+
+**Detección específica:**
+- ✅ Detecta cuando Ollama está desconectado (ConnectionError)
+- ✅ Detecta timeouts (> 30s)
+- ✅ Detecta errores HTTP (status code != 200)
+- ✅ Detecta respuestas inválidas (JSON malformado)
+
+**Mensajes claros:**
+- `❌ No puedo conectarme con Ollama. Por favor, inicia Ollama...`
+- `⚠️ Petición incompleta (timeout). Ollama tardó demasiado...`
+- `⚠️ Petición incompleta (HTTP 500)`
+
+### 🎮 Control de procesamiento
+
+**Botones agregados:**
+- ⏸️ **Pausar** - Detiene el procesamiento temporalmente
+- ▶️ **Reanudar** - Continúa el procesamiento pausado
+- ⏹️ **Cancelar** - Cancela la tarea actual en ejecución
+
+**Funcionalidad:**
+- Barra de control visual
+- Estado en tiempo real (PAUSADO, CANCELADO, Activo)
+- Mensajes del sistema en el chat
+- No interrumpe el flujo del usuario
+
+### 🧪 Tests básicos (11/11 ✅)
+
+**Archivo:** `test_basico.py`
+
+**Cobertura:**
+1. ✅ Cache (funciona + TTL expira)
+2. ✅ Debounce (reduce llamadas)
+3. ✅ Throttle (limita frecuencia)
+4. ✅ Manejo de errores (Ollama desconectado, timeout, HTTP)
+5. ✅ Sistema de protocolos (crear, existe, eliminar)
+6. ✅ Performance monitor (mide tiempos)
+
+**Ejecutar:**
+```bash
+python test_basico.py
+```
+
+**Resultados:**
+- ✅ Tests exitosos: 11
+- ❌ Tests fallidos: 0
+- ⚠️ Errores: 0
+
+---
+
 ## [2.1.1] - 2026-11-22
 
 ### 🔄 Regresión - WhatsApp
