@@ -381,6 +381,7 @@ class VentanaMidnight:
         self.ventana.after(50, self.animar)
         self.ventana.after(1000, self._actualizar_tokens_ui)
         self.ventana.after(5000, self.verificar_tareas_programadas)
+        self.ventana.after(2000, self._mostrar_mensaje_bienvenida)  # Mensaje de bienvenida
         self.ventana.protocol("WM_DELETE_WINDOW", self.cerrar)
 
         self.loop_asyncio = asyncio.new_event_loop()
@@ -808,6 +809,22 @@ class VentanaMidnight:
         self.chat_text.insert("end", f"[Sistema] {texto}\n", "sistema")
         self.chat_text.config(state="disabled")
         self.chat_text.see("end")
+
+    def _mostrar_mensaje_bienvenida(self):
+        """Muestra mensaje de bienvenida al iniciar"""
+        bienvenida = """🌙 Midnight está listo
+
+💡 Di "ayuda" para ver qué puedo hacer
+
+📱 Comandos rápidos:
+• "¿Qué mensajes tengo?" - Ver WhatsApp sin abrir
+• "Envía mensaje a [persona] diciendo [texto]"
+• "Busca [tema]" - Buscar en internet
+• "Abre [app]" - Abrir aplicación
+• "Recuerda que [info]" - Guardar en memoria
+
+🎯 Solo pregúntame lo que necesites"""
+        self.agregar_mensaje_chat("midnight", bienvenida)
 
     def callback_notificacion_whatsapp(self, remitente, mensaje, cantidad):
         """Callback cuando llega un mensaje de WhatsApp"""
@@ -1610,25 +1627,35 @@ Responde SOLO con el código Python de una función llamada 'protocolo_{nombre.r
                                               "quien te escribio", "quién te escribió", "nuevo mensaje",
                                               "nuevos mensajes", "que mensajes tengo", "qué mensajes",
                                               "mensajes nuevos"]):
-            if WHATSAPP_MONITOR_DISPONIBLE and self.whatsapp_monitor:
-                try:
-                    mensajes = self.whatsapp_monitor.obtener_mensajes_no_leidos()
-                    if mensajes:
-                        respuesta = f"Tienes {len(mensajes)} chat(s) con mensajes nuevos:\n"
-                        for nombre, mensaje, cantidad in mensajes:
-                            respuesta += f"\n• {nombre}: \"{mensaje[:50]}{'...' if len(mensaje) > 50 else ''}\""
-                            if cantidad > 1:
-                                respuesta += f" (+{cantidad-1} más)"
-                        return respuesta
-                    else:
-                        return "No tienes mensajes nuevos en WhatsApp."
-                except Exception as e:
-                    print(f"Error al obtener mensajes: {e}")
-                    webbrowser.open("https://web.whatsapp.com")
-                    return "No pude consultar los mensajes. Abriendo WhatsApp Web."
-            else:
+            if not WHATSAPP_MONITOR_DISPONIBLE:
                 webbrowser.open("https://web.whatsapp.com")
-                return "Abriendo WhatsApp para que veas tus mensajes."
+                return "⚠️ Monitor de WhatsApp no disponible. Instala Selenium con: pip install selenium\nAbriendo WhatsApp Web..."
+
+            # Si no hay monitor, inicializarlo temporalmente
+            if not self.whatsapp_monitor:
+                self.agregar_mensaje_sistema("Iniciando WhatsApp Web para consultar mensajes...")
+                self.whatsapp_monitor = WhatsAppMonitor()
+                if not self.whatsapp_monitor.iniciar_whatsapp_web():
+                    self.whatsapp_monitor = None
+                    webbrowser.open("https://web.whatsapp.com")
+                    return "❌ No pude conectar con WhatsApp Web. Abriendo manualmente..."
+
+            # Obtener mensajes
+            try:
+                mensajes = self.whatsapp_monitor.obtener_mensajes_no_leidos()
+                if mensajes:
+                    respuesta = f"Tienes {len(mensajes)} chat(s) con mensajes nuevos:\n"
+                    for nombre, mensaje, cantidad in mensajes:
+                        respuesta += f"\n• {nombre}: \"{mensaje[:50]}{'...' if len(mensaje) > 50 else ''}\""
+                        if cantidad > 1:
+                            respuesta += f" (+{cantidad-1} más)"
+                    return respuesta
+                else:
+                    return "No tienes mensajes nuevos en WhatsApp."
+            except Exception as e:
+                print(f"Error al obtener mensajes: {e}")
+                webbrowser.open("https://web.whatsapp.com")
+                return "No pude consultar los mensajes. Abriendo WhatsApp Web."
 
         # Iniciar monitoreo de WhatsApp
         elif any(p in texto_lower for p in ["monitorear whatsapp", "monitorear wa", "activar notificaciones whatsapp",
@@ -2088,6 +2115,48 @@ Responde SOLO con el código Python de una función llamada 'protocolo_{nombre.r
                                             "como va el rendimiento", "velocidad", "tiempos"]):
             reporte = perf_monitor.report()
             return f"Estadísticas de rendimiento:\n\n{reporte}"
+
+        # Ayuda - Qué puede hacer Midnight
+        if any(p in texto_lower for p in ["qué puedes hacer", "que puedes hacer", "ayuda", "help",
+                                            "qué sabes hacer", "que sabes hacer", "comandos", "guía",
+                                            "guia", "cómo te uso", "como te uso", "qué haces",
+                                            "que haces", "para qué sirves", "para que sirves"]):
+            ayuda = """🌙 **MIDNIGHT - GUÍA RÁPIDA**
+
+📱 **WHATSAPP:**
+• "¿Qué mensajes me han enviado?" - Ve mensajes sin abrir WhatsApp
+• "Envía mensaje a [persona] diciendo [texto]" - Enviar mensaje
+• "Monitorear WhatsApp" - Activar notificaciones automáticas
+
+🌐 **BÚSQUEDAS:**
+• "Busca [tema]" - Buscar en internet
+• "Resume [URL]" - Resumir página web
+• "Noticias sobre [tema]" - Buscar noticias
+
+📂 **APLICACIONES:**
+• "Abre [app]" - Spotify, Chrome, Word, Excel, etc.
+• "Cierra [app]" - Cerrar aplicación
+
+💾 **MEMORIA:**
+• "Recuerda que [info]" - Guardar información
+• "¿Qué recuerdas de [tema]?" - Consultar memoria
+• "Muéstrame tus memorias" - Ver todas
+
+🎯 **PROTOCOLOS:**
+• "Crea el protocolo [nombre]" - Crear comando personalizado
+• "Lista los protocolos" - Ver protocolos creados
+• "[nombre]" - Ejecutar protocolo
+
+⚙️ **SISTEMA:**
+• "Toma una foto" - Usar cámara y reconocer objetos
+• "Estadísticas" - Ver rendimiento
+• "Pausa/Reanuda/Cancela" - Controlar procesamiento
+
+💡 **CONVERSACIÓN:**
+Solo pregúntame lo que necesites y yo te ayudo.
+
+📄 **Más info:** Lee README.md"""
+            return ayuda
 
         mem_olvida = re.search(r'(?:olvida|borra|elimina)\s+(?:que\s+|lo\s+de\s+|el\s+recuerdo\s+de\s+)?(.+)', texto_lower)
         if mem_olvida:
