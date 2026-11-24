@@ -1336,6 +1336,21 @@ class VentanaMidnight:
         texto_lower = texto.lower()
 
         # ══════════════════════════════════════════════════════════════════
+        # PANEL SECRETO DE PROTOCOLOS - DETECTAR CÓDIGO
+        # ══════════════════════════════════════════════════════════════════
+
+        # Intentar abrir panel con código (solo si es texto corto y sin espacios)
+        if len(texto) <= 12 and " " not in texto and not any(c.isspace() for c in texto):
+            try:
+                from panel_protocolos import abrir_panel_protocolos
+                # Intentar abrir con este código
+                if abrir_panel_protocolos(texto):
+                    # Se abrió el panel - no procesar más
+                    return None  # No retornar nada, solo abrió el panel
+            except:
+                pass  # No es el código, continuar normalmente
+
+        # ══════════════════════════════════════════════════════════════════
         # SISTEMA DE PROTOCOLOS DINÁMICOS - NUEVO
         # ══════════════════════════════════════════════════════════════════
 
@@ -1439,10 +1454,10 @@ class VentanaMidnight:
             else:
                 return "¿Cómo quieres llamar al protocolo? Ejemplo: 'crea el protocolo iter'"
 
-        # Listar protocolos
+        # Listar protocolos (solo visibles)
         if any(p in texto_lower for p in ["lista los protocolos", "listar protocolos", "qué protocolos tengo",
                                             "que protocolos tengo", "mis protocolos", "protocolos guardados"]):
-            protocolos_lista = proto_mod.listar_protocolos_guardados()
+            protocolos_lista = proto_mod.listar_protocolos_guardados(solo_visibles=True)
             if protocolos_lista:
                 lista_texto = "\n".join([f"• {nombre}: {desc}" for nombre, desc in protocolos_lista.items()])
                 return f"Protocolos disponibles:\n{lista_texto}"

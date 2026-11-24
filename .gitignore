@@ -23,6 +23,9 @@ gastos.json
 # Sesión de WhatsApp (Selenium)
 whatsapp_session/
 
+# Panel de protocolos (código de acceso)
+.panel_config.json
+
 # ═══════════════════════════════════════════════════════════════
 # ARCHIVOS DE PYTHON
 # ═══════════════════════════════════════════════════════════════

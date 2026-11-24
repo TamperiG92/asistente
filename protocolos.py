@@ -47,7 +47,7 @@ def guardar_protocolos_guardados(datos):
     except:
         return False
 
-def crear_protocolo(nombre, descripcion, accion_tipo, parametros=None):
+def crear_protocolo(nombre, descripcion, accion_tipo, parametros=None, oculto=False):
     """
     Crea un nuevo protocolo dinámico
 
@@ -56,14 +56,20 @@ def crear_protocolo(nombre, descripcion, accion_tipo, parametros=None):
         descripcion: Qué hace el protocolo (ej: "enviar mensaje a midnight")
         accion_tipo: Tipo de acción (ej: "mensaje_whatsapp", "abrir_app", "buscar")
         parametros: Parámetros específicos (ej: {"contacto": "midnight", "mensaje": "..."})
+        oculto: Si es True, no aparece en "lista protocolos" (default: False)
     """
     protocolos_guardados = cargar_protocolos_guardados()
+
+    # Si existe y no especifican oculto, mantener el valor actual
+    if nombre.lower() in protocolos_guardados and oculto is None:
+        oculto = protocolos_guardados[nombre.lower()].get("oculto", False)
 
     protocolos_guardados[nombre.lower()] = {
         "nombre": nombre,
         "descripcion": descripcion,
         "accion_tipo": accion_tipo,
         "parametros": parametros or {},
+        "oculto": oculto,
         "creado": True
     }
 
@@ -82,10 +88,26 @@ def eliminar_protocolo(nombre):
         return guardar_protocolos_guardados(protocolos_guardados)
     return False
 
-def listar_protocolos_guardados():
-    """Lista todos los protocolos guardados con sus descripciones"""
+def listar_protocolos_guardados(solo_visibles=False):
+    """
+    Lista protocolos guardados con sus descripciones
+
+    Args:
+        solo_visibles: Si es True, solo lista protocolos no ocultos (default: False)
+
+    Returns:
+        dict: {nombre: descripcion}
+    """
     protocolos_guardados = cargar_protocolos_guardados()
-    return {nombre: info["descripcion"] for nombre, info in protocolos_guardados.items()}
+
+    if solo_visibles:
+        # Filtrar solo los no ocultos
+        return {nombre: info["descripcion"]
+                for nombre, info in protocolos_guardados.items()
+                if not info.get("oculto", False)}
+    else:
+        # Todos los protocolos
+        return {nombre: info["descripcion"] for nombre, info in protocolos_guardados.items()}
 
 def protocolo_existe(nombre):
     """Verifica si un protocolo existe"""
