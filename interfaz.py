@@ -1490,7 +1490,30 @@ class VentanaMidnight:
                     return f"Protocolo '{protocolo_info['nombre']}' ejecutado. Resultados: {info[:300]}"
 
             elif accion_tipo == "personalizado":
-                return f"Ejecutando protocolo '{protocolo_info['nombre']}': {protocolo_info['descripcion']}"
+                # Protocolo personalizado - ejecutar según la acción específica
+                accion = parametros.get("accion", "")
+
+                if accion == "mensaje_whatsapp":
+                    contacto = parametros.get("contacto", "")
+                    mensaje = parametros.get("mensaje", "Hola")
+                    if self.enviar_whatsapp(contacto, mensaje):
+                        return f"✅ Protocolo '{protocolo_info['nombre']}' ejecutado. Mensaje enviado a {contacto}."
+                    return f"❌ Error al ejecutar protocolo '{protocolo_info['nombre']}': No pude enviar el mensaje."
+
+                elif accion == "abrir_app":
+                    app = parametros.get("app", "")
+                    texto_abrir = f"abre {app}"
+                    return self.ejecutar_accion(texto_abrir)
+
+                elif accion == "buscar":
+                    query = parametros.get("query", "")
+                    info = self.buscar_web(query)
+                    if info:
+                        return f"✅ Protocolo '{protocolo_info['nombre']}' ejecutado. Resultados: {info[:300]}"
+                    return f"❌ Error al ejecutar protocolo '{protocolo_info['nombre']}': No se encontraron resultados."
+
+                else:
+                    return f"⚠️ Protocolo '{protocolo_info['nombre']}': Acción '{accion}' no reconocida."
 
         # ══════════════════════════════════════════════════════════════════
         # CÓDIGO ORIGINAL DE PROTOCOLOS (mantener por compatibilidad)
