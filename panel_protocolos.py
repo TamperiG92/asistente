@@ -407,8 +407,104 @@ class PanelProtocolos:
             messagebox.showerror("Error", "Protocolo no encontrado")
             return
 
-        # TODO: Ventana de edición similar a nuevo_protocolo
-        messagebox.showinfo("Editar", f"Editando protocolo '{nombre}'")
+        # VALIDAR CÓDIGO ANTES DE EDITAR
+        codigo = self.solicitar_codigo(es_primera_vez=False)
+        if not codigo:
+            return  # Canceló
+
+        if not self.verificar_codigo(codigo):
+            messagebox.showerror("Acceso denegado", "Código incorrecto")
+            return
+
+        # Crear ventana de edición
+        ventana = tk.Toplevel(self.ventana)
+        ventana.title(f"Editar Protocolo: {nombre}")
+        ventana.configure(bg=FONDO)
+        ventana.geometry("650x600")
+
+        # Centrar
+        ventana.update_idletasks()
+        x = (ventana.winfo_screenwidth() // 2) - (650 // 2)
+        y = (ventana.winfo_screenheight() // 2) - (600 // 2)
+        ventana.geometry(f"+{x}+{y}")
+
+        ventana.transient(self.ventana)
+        ventana.grab_set()
+
+        frame = tk.Frame(ventana, bg=FONDO, padx=30, pady=20)
+        frame.pack(fill="both", expand=True)
+
+        # Nombre (solo lectura)
+        tk.Label(frame, text="Nombre:", bg=FONDO, fg=MORADO_BRILLANTE,
+                font=("Consolas", 10, "bold")).pack(anchor="w")
+        entry_nombre = tk.Entry(frame, bg="#1a0028", fg="#888888",
+                               font=("Consolas", 10), relief="flat", bd=8, state="readonly")
+        entry_nombre.insert(0, protocolo["nombre"])
+        entry_nombre.pack(fill="x", pady=(5, 15))
+
+        # Descripción
+        tk.Label(frame, text="Descripción:", bg=FONDO, fg=MORADO_BRILLANTE,
+                font=("Consolas", 10, "bold")).pack(anchor="w")
+        entry_desc = tk.Entry(frame, bg="#1a0028", fg=MORADO_BRILLANTE,
+                             font=("Consolas", 10), relief="flat", bd=8)
+        entry_desc.insert(0, protocolo.get("descripcion", ""))
+        entry_desc.pack(fill="x", pady=(5, 15))
+
+        # Tipo
+        tk.Label(frame, text="Tipo:", bg=FONDO, fg=MORADO_BRILLANTE,
+                font=("Consolas", 10, "bold")).pack(anchor="w")
+        combo_tipo = ttk.Combobox(frame, values=[
+            "mensaje_whatsapp", "abrir_app", "buscar", "personalizado"
+        ], state="readonly", font=("Consolas", 10))
+        combo_tipo.set(protocolo.get("accion_tipo", "personalizado"))
+        combo_tipo.pack(fill="x", pady=(5, 15))
+
+        # Parámetros (JSON)
+        tk.Label(frame, text="Parámetros (JSON):", bg=FONDO, fg=MORADO_BRILLANTE,
+                font=("Consolas", 10, "bold")).pack(anchor="w")
+        text_params = tk.Text(frame, bg="#1a0028", fg=MORADO_BRILLANTE,
+                             font=("Consolas", 9), relief="flat", bd=8, height=10)
+        text_params.insert("1.0", json.dumps(protocolo.get("parametros", {}), indent=2, ensure_ascii=False))
+        text_params.pack(fill="both", expand=True, pady=(5, 15))
+
+        # Oculto
+        var_oculto = tk.BooleanVar(value=protocolo.get("oculto", False))
+        check_oculto = tk.Checkbutton(frame, text="Oculto (no aparece en 'lista protocolos')",
+                                      variable=var_oculto, bg=FONDO, fg=MORADO_BRILLANTE,
+                                      selectcolor="#1a0028", font=("Consolas", 9))
+        check_oculto.pack(anchor="w", pady=(0, 15))
+
+        def guardar():
+            descripcion = entry_desc.get().strip()
+            tipo = combo_tipo.get()
+
+            try:
+                parametros = json.loads(text_params.get("1.0", "end"))
+            except:
+                messagebox.showwarning("Error", "Los parámetros deben ser JSON válido")
+                return
+
+            # Actualizar protocolo
+            exito = proto_mod.crear_protocolo(nombre, descripcion, tipo, parametros, var_oculto.get())
+
+            if exito:
+                messagebox.showinfo("Éxito", f"Protocolo '{nombre}' actualizado")
+                self._cargar_protocolos()
+                ventana.destroy()
+            else:
+                messagebox.showerror("Error", "No se pudo actualizar el protocolo")
+
+        # Botones
+        frame_btns = tk.Frame(frame, bg=FONDO)
+        frame_btns.pack(fill="x")
+
+        tk.Button(frame_btns, text="💾 Guardar", bg=MORADO_NEON, fg=NEGRO,
+                 font=("Consolas", 10, "bold"), relief="flat",
+                 cursor="hand2", command=guardar, padx=20, pady=8).pack(side="left", padx=5)
+
+        tk.Button(frame_btns, text="❌ Cancelar", bg="#440066", fg="#aaaaaa",
+                 font=("Consolas", 10), relief="flat",
+                 cursor="hand2", command=ventana.destroy, padx=20, pady=8).pack(side="left", padx=5)
 
     def _toggle_visible(self):
         """Cambiar visibilidad del protocolo"""
@@ -424,9 +520,12 @@ class PanelProtocolos:
             # Toggle oculto
             protocolo["oculto"] = not protocolo.get("oculto", False)
 
-            # Guardar
+            # Guardar - manejar ambos formatos
             datos = proto_mod.cargar_protocolos_guardados()
-            datos["protocolos"][nombre] = protocolo
+            if "protocolos" in datos:
+                datos["protocolos"][nombre] = protocolo
+            else:
+                datos[nombre] = protocolo
             proto_mod.guardar_protocolos_guardados(datos)
 
             estado = "oculto" if protocolo["oculto"] else "visible"
