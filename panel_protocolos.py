@@ -292,7 +292,13 @@ class PanelProtocolos:
 
         # Cargar protocolos
         datos = proto_mod.cargar_protocolos_guardados()
-        protocolos = datos.get("protocolos", {})
+
+        # Manejar ambos formatos: con o sin clave "protocolos"
+        if "protocolos" in datos:
+            protocolos = datos["protocolos"]
+        else:
+            # El archivo está en formato directo (sin clave "protocolos")
+            protocolos = datos
 
         for nombre, info in protocolos.items():
             descripcion = info.get("descripcion", "")
