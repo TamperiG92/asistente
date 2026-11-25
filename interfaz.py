@@ -997,10 +997,41 @@ class VentanaMidnight:
 
     def enviar_whatsapp(self, contacto, mensaje):
         """
-        Envía mensaje de WhatsApp SIN INTERRUMPIR tu trabajo
+        Envía mensaje de WhatsApp AUTOMÁTICAMENTE usando Selenium
         """
         try:
-            # MÉTODO 1: WhatsApp Web CON NÚMERO (100% AUTOMÁTICO)
+            # MÉTODO 1: WhatsAppMonitor con Selenium (100% AUTOMÁTICO)
+            try:
+                # Si ya existe el monitor, usarlo
+                if self.whatsapp_monitor:
+                    print(f"📤 Enviando mensaje a {contacto} con WhatsAppMonitor...")
+                    if self.whatsapp_monitor.enviar_mensaje(contacto, mensaje):
+                        print(f"✅ Mensaje enviado correctamente a {contacto}")
+                        return True
+                    else:
+                        print(f"⚠️ WhatsAppMonitor falló, intentando con método alternativo...")
+                else:
+                    # Inicializar monitor temporal para enviar
+                    print(f"📤 Inicializando WhatsApp Web para enviar a {contacto}...")
+                    from whatsapp_monitor import WhatsAppMonitor
+                    monitor_temp = WhatsAppMonitor()
+
+                    if monitor_temp.iniciar_whatsapp_web():
+                        time.sleep(3)  # Esperar a que cargue
+                        if monitor_temp.enviar_mensaje(contacto, mensaje):
+                            print(f"✅ Mensaje enviado correctamente a {contacto}")
+                            monitor_temp.cerrar()
+                            return True
+                        else:
+                            print(f"⚠️ No se pudo enviar el mensaje")
+                            monitor_temp.cerrar()
+                    else:
+                        print(f"⚠️ No se pudo iniciar WhatsApp Web")
+
+            except Exception as e:
+                print(f"WhatsAppMonitor falló: {e}")
+
+            # MÉTODO 2: WhatsApp Web CON NÚMERO (Abre navegador, no envía automáticamente)
             try:
                 import urllib.parse
 
@@ -1020,16 +1051,16 @@ class VentanaMidnight:
                     numero_limpio = numero.replace("+", "").replace(" ", "")
                     url = f"https://web.whatsapp.com/send?phone={numero_limpio}&text={mensaje_encoded}"
                     webbrowser.open(url)
-                    print(f"✅ WhatsApp Web AUTOMÁTICO para {contacto} ({numero})")
-                    print(f"💡 Espera ~15 segundos, se abre el chat solo")
-                    return True
+                    print(f"🌐 WhatsApp Web abierto para {contacto} ({numero})")
+                    print(f"⚠️ DEBES PRESIONAR ENTER MANUALMENTE para enviar")
+                    return False  # No enviado automáticamente
                 else:
                     # Sin número, manual
                     url = f"https://web.whatsapp.com/send?text={mensaje_encoded}"
                     webbrowser.open(url)
                     print(f"⚠️  Número de {contacto} no encontrado")
                     print(f"💡 Busca manualmente y presiona Enter")
-                    return True
+                    return False
 
             except Exception as e:
                 print(f"WhatsApp Web falló: {e}")
