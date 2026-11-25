@@ -39,11 +39,11 @@ class PanelProtocolos:
         Verifica si el código ingresado es correcto
 
         Returns:
-            bool: True si es correcto, False si no
+            bool: True si es correcto, False si no, None si no existe archivo de configuración
         """
         if not os.path.exists(self.config_path):
-            # Primera vez - establecer código por defecto "midnight"
-            self.guardar_codigo("midnight")
+            # No existe el archivo - retornar None
+            return None
 
         with open(self.config_path, "r") as f:
             config = json.load(f)
@@ -587,10 +587,15 @@ def abrir_panel_protocolos(codigo=None):
             # Verificar código
             resultado = panel.verificar_codigo(codigo)
             if resultado is None:
-                # Primera vez
-                panel.guardar_codigo(codigo)
-                panel.abrir_panel(codigo_ingresado=codigo)
-                return True
+                # Primera vez - crear código por defecto "midnight"
+                panel.guardar_codigo("midnight")
+                # Verificar si el código ingresado es "midnight"
+                if codigo.lower() == "midnight":
+                    panel.abrir_panel(codigo_ingresado=codigo)
+                    return True
+                else:
+                    # Código incorrecto (no es midnight)
+                    return False
             elif resultado:
                 # Código correcto
                 panel.abrir_panel(codigo_ingresado=codigo)
