@@ -42,8 +42,8 @@ class PanelProtocolos:
             bool: True si es correcto, False si no
         """
         if not os.path.exists(self.config_path):
-            # Primera vez - no hay código aún
-            return None  # Indica que debe configurarse
+            # Primera vez - establecer código por defecto "midnight"
+            self.guardar_codigo("midnight")
 
         with open(self.config_path, "r") as f:
             config = json.load(f)
@@ -97,7 +97,7 @@ class PanelProtocolos:
             instruccion = "Elige un código de 4-8 caracteres\npara acceder al panel:"
         else:
             titulo = "🔒 Acceso al Panel"
-            instruccion = "Ingresa tu código de acceso:"
+            instruccion = "Ingresa tu código de acceso:\n(Código por defecto: midnight)"
 
         tk.Label(frame, text=titulo, bg=FONDO, fg=MORADO_NEON,
                  font=("Consolas", 14, "bold")).pack(pady=(0, 10))
@@ -158,34 +158,25 @@ class PanelProtocolos:
         """
         # Verificar código si no fue proporcionado
         if codigo_ingresado is None:
-            resultado_verificacion = self.verificar_codigo("")
+            # Pedir código (si no existe, se crea automáticamente con "midnight")
+            codigo = self.solicitar_codigo(es_primera_vez=False)
+            if not codigo:
+                return  # Canceló
 
-            if resultado_verificacion is None:
-                # Primera vez - configurar código
-                codigo = self.solicitar_codigo(es_primera_vez=True)
-                if not codigo:
-                    return  # Canceló
-                self.guardar_codigo(codigo)
-            else:
-                # Pedir código
-                codigo = self.solicitar_codigo(es_primera_vez=False)
-                if not codigo:
-                    return  # Canceló
-
-                if not self.verificar_codigo(codigo):
-                    messagebox.showerror("Acceso denegado", "Código incorrecto")
-                    return
+            if not self.verificar_codigo(codigo):
+                messagebox.showerror("Acceso denegado", "Código incorrecto")
+                return
 
         # Crear ventana del panel
         self.ventana = tk.Toplevel()
         self.ventana.title("🌙 Midnight - Panel de Protocolos")
         self.ventana.configure(bg=FONDO)
-        self.ventana.geometry("800x600")
+        self.ventana.geometry("950x650")
 
         # Centrar ventana
         self.ventana.update_idletasks()
-        x = (self.ventana.winfo_screenwidth() // 2) - (800 // 2)
-        y = (self.ventana.winfo_screenheight() // 2) - (600 // 2)
+        x = (self.ventana.winfo_screenwidth() // 2) - (950 // 2)
+        y = (self.ventana.winfo_screenheight() // 2) - (650 // 2)
         self.ventana.geometry(f"+{x}+{y}")
 
         self._crear_ui()
@@ -313,12 +304,12 @@ class PanelProtocolos:
         ventana = tk.Toplevel(self.ventana)
         ventana.title("Nuevo Protocolo")
         ventana.configure(bg=FONDO)
-        ventana.geometry("500x400")
+        ventana.geometry("650x600")
 
         # Centrar
         ventana.update_idletasks()
-        x = (ventana.winfo_screenwidth() // 2) - (500 // 2)
-        y = (ventana.winfo_screenheight() // 2) - (400 // 2)
+        x = (ventana.winfo_screenwidth() // 2) - (650 // 2)
+        y = (ventana.winfo_screenheight() // 2) - (600 // 2)
         ventana.geometry(f"+{x}+{y}")
 
         ventana.transient(self.ventana)
@@ -354,7 +345,7 @@ class PanelProtocolos:
         tk.Label(frame, text="Parámetros (JSON):", bg=FONDO, fg=MORADO_BRILLANTE,
                 font=("Consolas", 10, "bold")).pack(anchor="w")
         text_params = tk.Text(frame, bg="#1a0028", fg=MORADO_BRILLANTE,
-                             font=("Consolas", 9), relief="flat", bd=8, height=5)
+                             font=("Consolas", 9), relief="flat", bd=8, height=10)
         text_params.insert("1.0", '{"ejemplo": "valor"}')
         text_params.pack(fill="both", expand=True, pady=(5, 15))
 
