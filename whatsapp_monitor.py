@@ -244,17 +244,31 @@ class WhatsAppMonitor:
             try:
                 mensajes = self.obtener_mensajes_no_leidos()
 
+                # Acumular mensajes nuevos
+                mensajes_nuevos = []
+
                 for nombre, mensaje, cantidad in mensajes:
                     # Crear ID único para el mensaje
                     msg_id = f"{nombre}:{mensaje[:50]}"
 
-                    # Si no lo hemos visto antes, notificar
+                    # Si no lo hemos visto antes, agregarlo a nuevos
                     if msg_id not in self.mensajes_vistos:
                         self.mensajes_vistos.add(msg_id)
+                        mensajes_nuevos.append((nombre, mensaje, cantidad))
 
-                        # Llamar callback si existe
-                        if self.callback_notificacion:
-                            self.callback_notificacion(nombre, mensaje, cantidad)
+                # Si hay mensajes nuevos, notificar
+                if mensajes_nuevos and self.callback_notificacion:
+                    if len(mensajes_nuevos) == 1:
+                        # Un solo contacto: notificación normal
+                        nombre, mensaje, cantidad = mensajes_nuevos[0]
+                        self.callback_notificacion(nombre, mensaje, cantidad)
+                    else:
+                        # Múltiples contactos: resumen agrupado
+                        contactos = [nombre for nombre, _, _ in mensajes_nuevos]
+                        contactos_str = ", ".join(contactos)
+                        mensaje_resumen = f"Tienes {len(mensajes_nuevos)} mensajes: de {contactos_str}"
+                        # Llamar callback con formato especial para múltiples mensajes
+                        self.callback_notificacion("Múltiples contactos", mensaje_resumen, len(mensajes_nuevos))
 
                 # Esperar 5 segundos antes de revisar de nuevo
                 time.sleep(5)

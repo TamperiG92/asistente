@@ -375,6 +375,11 @@ class VentanaMidnight:
         self.whatsapp_monitoreando = False
         self.pendiente_responder = None  # (contacto, mensaje) si está esperando respuesta
 
+        # Contexto de conversación para búsquedas
+        self.tema_actual = None  # Tema de la conversación actual
+        self.ultimo_resumen = None  # Último resumen generado
+        self.esperando_profundizar = False  # Si está esperando respuesta para profundizar
+
         self.canvas.bind("<ButtonPress-1>", self.iniciar_arrastre)
         self.canvas.bind("<B1-Motion>", self.mover_ventana)
 
@@ -828,8 +833,28 @@ class VentanaMidnight:
 
     def callback_notificacion_whatsapp(self, remitente, mensaje, cantidad):
         """Callback cuando llega un mensaje de WhatsApp"""
-        # Agregar al chat
-        texto_notif = f"📱 Mensaje de {remitente}: \"{mensaje[:50]}{'...' if len(mensaje) > 50 else ''}\""
+        # Caso especial: múltiples contactos
+        if remitente == "Múltiples contactos":
+            # Es un resumen de múltiples mensajes
+            self.agregar_mensaje_chat("midnight", mensaje)
+
+            # Hablar el resumen
+            asyncio.run_coroutine_threadsafe(
+                self.hablar(mensaje),
+                self.loop_asyncio
+            )
+            return
+
+        # Caso normal: un solo contacto
+        # Preview medio (100 caracteres)
+        preview = mensaje[:100]
+        if len(mensaje) > 100:
+            preview += "..."
+
+        # Formato: "[Contacto] te escribió: [mensaje]"
+        texto_notif = f"{remitente} te escribió: {preview}"
+
+        # Si hay más mensajes del mismo contacto
         if cantidad > 1:
             texto_notif += f" (+{cantidad-1} más)"
 
@@ -838,13 +863,14 @@ class VentanaMidnight:
         # Guardar pendiente para responder
         self.pendiente_responder = (remitente, mensaje)
 
-        # Preguntar si quiere contestar
-        pregunta = f"¿Quieres contestarle a {remitente}?"
+        # Preguntar si quiere responder
+        pregunta = "¿Quieres responder?"
         self.agregar_mensaje_chat("midnight", pregunta)
 
-        # Hablar la notificación
+        # Hablar la notificación con el nuevo formato
+        texto_hablado = f"{remitente} te escribió: {preview}. {pregunta}"
         asyncio.run_coroutine_threadsafe(
-            self.hablar(f"Te llegó un mensaje de {remitente}. {pregunta}"),
+            self.hablar(texto_hablado),
             self.loop_asyncio
         )
 
@@ -892,6 +918,80 @@ class VentanaMidnight:
         except Exception as e:
             print(f"Error búsqueda: {e}")
         return None
+
+    def buscar_inteligente(self, pregunta, profundizar=False):
+        """
+        Búsqueda inteligente con resumen por voz
+
+        Args:
+            pregunta: La pregunta del usuario
+            profundizar: Si es True, genera resumen más detallado
+
+        Returns:
+            str: Respuesta con resumen + pregunta de seguimiento
+        """
+        try:
+            print(f"🔍 Buscando: {pregunta}")
+
+            # Buscar en DuckDuckGo
+            with DDGS() as ddgs:
+                resultados = list(ddgs.text(pregunta, max_results=5))
+                if not resultados:
+                    return "No encontré información sobre eso."
+
+            # Extraer snippets de los resultados
+            snippets = []
+            for r in resultados[:5]:
+                snippet = r.get("body", "")
+                if snippet:
+                    snippets.append(snippet)
+
+            if not snippets:
+                return "No encontré información relevante."
+
+            # Unir snippets
+            info_completa = " ".join(snippets)[:2000]
+
+            # Generar resumen con Ollama
+            if profundizar:
+                prompt = f"""Basándote en esta información: {info_completa}
+
+Genera un resumen DETALLADO (5-7 oraciones) sobre: {pregunta}
+
+Incluye los puntos más importantes y detalles relevantes."""
+            else:
+                prompt = f"""Basándote en esta información: {info_completa}
+
+Genera un resumen MUY BREVE (2-3 oraciones máximo) sobre: {pregunta}
+
+Sé conciso y directo."""
+
+            resumen = self.generar_respuesta_ollama(prompt)
+
+            if not resumen or "error" in resumen.lower():
+                # Fallback: usar primeros snippets
+                resumen = snippets[0][:300]
+
+            # Guardar contexto
+            self.tema_actual = pregunta
+            self.ultimo_resumen = resumen
+
+            # Generar pregunta de seguimiento
+            if not profundizar:
+                self.esperando_profundizar = True
+                pregunta_seguimiento = "\n\n¿Quieres que profundice en este tema?"
+            else:
+                self.esperando_profundizar = False
+                pregunta_seguimiento = "\n\n¿Algo más sobre este tema?"
+
+            respuesta_final = resumen + pregunta_seguimiento
+
+            print(f"✅ Resumen generado: {resumen[:100]}...")
+            return respuesta_final
+
+        except Exception as e:
+            print(f"❌ Error en búsqueda inteligente: {e}")
+            return f"Hubo un error al buscar: {e}"
 
     @cached(ttl=600, maxsize=40)  # Cache búsquedas profundas por 10 minutos
     def buscar_y_resumir(self, query, max_urls=2):
@@ -1380,6 +1480,45 @@ class VentanaMidnight:
                     return None  # No retornar nada, solo abrió el panel
             except:
                 pass  # No es el código, continuar normalmente
+
+        # ══════════════════════════════════════════════════════════════════
+        # BÚSQUEDA INTELIGENTE CON RESUMEN
+        # ══════════════════════════════════════════════════════════════════
+
+        # Detectar cambio de tema
+        if any(cambio in texto_lower for cambio in ["cambiando de tema", "cambia de tema", "otro tema"]):
+            self.tema_actual = None
+            self.ultimo_resumen = None
+            self.esperando_profundizar = False
+            return "Ok, cambiando de tema. ¿Qué quieres saber?"
+
+        # Si está esperando respuesta para profundizar
+        if self.esperando_profundizar:
+            if any(afirmacion in texto_lower for afirmacion in ["sí", "si", "claro", "dale", "profundiza", "más", "mas"]):
+                self.esperando_profundizar = False
+                if self.tema_actual:
+                    respuesta = self.buscar_inteligente(self.tema_actual, profundizar=True)
+                    return respuesta
+            elif any(negacion in texto_lower for negacion in ["no", "nah", "nop", "luego", "después", "despues"]):
+                self.esperando_profundizar = False
+                self.tema_actual = None
+                return "Ok, si necesitas algo más, avísame."
+            # Si no es ni sí ni no, continuar con detección normal
+
+        # Detectar preguntas directas (sin "busca")
+        palabras_pregunta = ["por qué", "porque", "por que", "cómo", "como", "cuándo", "cuando",
+                           "dónde", "donde", "quién", "quien", "qué es", "que es", "qué son", "que son"]
+
+        es_pregunta = any(palabra in texto_lower for palabra in palabras_pregunta)
+
+        # Si es una pregunta y no está en medio de crear protocolo
+        if es_pregunta and not protocolo_en_creacion and len(texto.split()) > 2:
+            # Verificar que no sea un comando específico (abrir, enviar, etc.)
+            comandos_especificos = ["abre", "abrir", "envía", "envia", "manda", "cierra", "cerrar"]
+            if not any(cmd in texto_lower for cmd in comandos_especificos):
+                print(f"🤔 Pregunta detectada: {texto}")
+                respuesta = self.buscar_inteligente(texto, profundizar=False)
+                return respuesta
 
         # ══════════════════════════════════════════════════════════════════
         # SISTEMA DE PROTOCOLOS DINÁMICOS - NUEVO
