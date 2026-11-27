@@ -1,179 +1,218 @@
 # 📋 PENDIENTES - Midnight
-
-## 🚀 PRIORIDAD ALTA
-
-### 1. ✅ Verificar protocolo "intern"
-- [ ] Probar diciendo "intern" en Midnight
-- [ ] Verificar que se envíe el mensaje automáticamente
-- [ ] Confirmar que Massiel recibe el mensaje
-- [ ] Revisar logs en la terminal
-
-### 2. 🔐 Probar Panel de Protocolos
-- [ ] Abrir panel con código "midnight"
-- [ ] Verificar que "intern" aparece en la lista
-- [ ] Intentar editar un protocolo (debe pedir código)
-- [ ] Cambiar visibilidad (visible/oculto)
-- [ ] Crear nuevo protocolo de prueba
-
-### 3. 📤 Subir a GitHub (PENDIENTE)
-- [ ] Verificar que .gitignore protege archivos sensibles
-- [ ] Crear repositorio PRIVADO en GitHub
-- [ ] `git remote add origin [URL]`
-- [ ] `git push -u origin master`
-- [ ] Confirmar que archivos sensibles NO se subieron
-  - ❌ contactos.json
-  - ❌ protocolos_data.json
-  - ❌ .panel_config.json
-  - ❌ memoria.json
-  - ❌ historial.json
-  - ❌ gastos.json
-  - ❌ whatsapp_session/
+**Última actualización:** 2026-11-27
 
 ---
 
-## 🔧 MEJORAS SUGERIDAS
+## ✅ COMPLETADO HOY (2026-11-27)
 
-### 4. 🎨 Panel de Protocolos
-- [ ] Agregar botón "🧪 Probar" para ejecutar protocolo desde el panel
-- [ ] Agregar búsqueda/filtro de protocolos
-- [ ] Mostrar fecha de creación/modificación
-- [ ] Agregar categorías o tags
-- [ ] Duplicar protocolo existente
+### Funcionalidades nuevas:
+- [x] ✅ Midnight abre desde búsqueda de Windows
+- [x] ✅ Acceso directo creado y funcional
+- [x] ✅ Fix: Archivo lock bloqueando inicio
+- [x] ✅ Búsqueda inteligente con resumen IA
+- [x] ✅ Notificaciones WhatsApp mejoradas
+- [x] ✅ Búsqueda de imágenes en Google
+- [x] ✅ Envío de mensajes sin decir "mensaje"
+- [x] ✅ WhatsApp Web abre correctamente
 
-### 5. 📱 WhatsApp Monitor
-- [ ] Verificar que monitoreo funciona correctamente
-- [ ] Probar notificaciones en tiempo real
-- [ ] Verificar que respuestas automáticas funcionan
-- [ ] Revisar si la sesión persiste (no pide QR cada vez)
+---
 
-### 6. 🤖 Protocolos
-- [ ] Crear más protocolos de ejemplo:
-  - Emergencia médica
-  - Llegar tarde
-  - Pedir ayuda
-  - Recordatorio importante
-- [ ] Documentar mejores prácticas para JSON
-- [ ] Agregar validación de parámetros
+## 🧪 PENDIENTE DE PROBAR
+
+### 1. 🔍 **Búsqueda Inteligente**
+- [ ] Probar pregunta directa: "por qué el cielo es azul"
+- [ ] Verificar que genera resumen con Ollama
+- [ ] Probar profundizar: decir "sí" cuando pregunte
+- [ ] Verificar que mantiene contexto
+- [ ] Probar cambio de tema: "cambiando de tema"
+
+### 2. 🖼️ **Búsqueda de Imágenes**
+- [ ] Probar: "busca imágenes de perros"
+- [ ] Verificar que abre Google Imágenes
+- [ ] Probar: "busca recetas" (sin imágenes)
+- [ ] Verificar que abre Google normal
+
+### 3. 📱 **Envío de Mensajes**
+- [ ] Probar: "envía a Massiel hola"
+- [ ] Verificar que abre WhatsApp Web
+- [ ] Verificar que mensaje está pre-escrito
+- [ ] Presionar Enter y confirmar envío
+- [ ] Probar otras formas: "dile a X que Y"
+
+### 4. 📢 **Notificaciones WhatsApp**
+- [ ] Activar: "monitorear whatsapp"
+- [ ] Pedir a alguien que escriba
+- [ ] Verificar formato: "[Nombre] te escribió: [mensaje]"
+- [ ] Verificar que pregunta "¿Quieres responder?"
+- [ ] Probar con múltiples mensajes
+
+### 5. 🔐 **Panel de Protocolos**
+- [ ] Abrir con "midnight"
+- [ ] Verificar que "intern" aparece
+- [ ] Intentar editar (debe pedir código)
+- [ ] Cambiar visibilidad
+- [ ] Crear protocolo nuevo
+- [ ] Exportar/importar
+
+### 6. 🚨 **Protocolo "intern"**
+- [ ] Decir "intern"
+- [ ] Verificar que intenta enviar mensaje
+- [ ] Confirmar con Massiel si llegó
 
 ---
 
 ## 🐛 BUGS CONOCIDOS
 
-### 7. 🔍 A investigar
-- [ ] Verificar que protocolo "intern" funciona (hoy se probará)
-- [ ] Revisar si hay errores silenciosos en try/except
-- [ ] Verificar timeout de Ollama
-- [ ] Comprobar manejo de errores en WhatsAppMonitor
+### 7. ⚠️ **Selenium no funciona**
+**Síntoma:** WhatsApp Web se abre pero manual (no automático)
 
-### 8. 🧪 Testing necesario
-- [ ] Probar todos los tipos de protocolos:
-  - ✅ mensaje_whatsapp
-  - ⏳ abrir_app
-  - ⏳ buscar
-  - ✅ personalizado
-- [ ] Probar exportar/importar protocolos
-- [ ] Probar cambio de código del panel
-- [ ] Verificar que protocolos ocultos NO aparecen en lista
+**Causa:** Selenium/ChromeDriver no configurado
 
----
+**Solución temporal:** Funciona con navegador (presionar Enter manual)
 
-## 📚 DOCUMENTACIÓN
+**Solución permanente:**
+```bash
+pip install selenium webdriver-manager
+```
 
-### 9. 📖 Actualizar docs
-- [ ] Actualizar README.md con:
-  - Panel de Protocolos (sin revelar código)
-  - WhatsApp automático con Selenium
-  - Nuevas características
-- [ ] Crear ejemplos de protocolos comunes
-- [ ] Documentar troubleshooting
+### 8. 🔍 **Ollama timeout**
+**Síntoma:** "Petición incompleta (timeout)"
 
-### 10. 🎓 Tutorial
-- [ ] Video/GIF de cómo usar el panel
-- [ ] Ejemplos paso a paso
-- [ ] FAQ común
+**Causa:** Ollama no está corriendo o tarda mucho
+
+**Solución:**
+```bash
+ollama serve
+```
+O usar: `INICIAR_MIDNIGHT_COMPLETO.bat`
 
 ---
 
-## 🔮 FEATURES FUTURAS
+## 📤 SUBIR A GITHUB (PENDIENTE)
 
-### 11. 🌟 Ideas para después
-- [ ] Panel web (Flask/FastAPI) en lugar de Tkinter
-- [ ] API REST para gestionar protocolos
-- [ ] Protocolos programados (ejecutar a cierta hora)
-- [ ] Protocolos condicionales (si X entonces Y)
-- [ ] Logs de ejecución de protocolos
+### Pasos:
+1. [ ] Verificar .gitignore protege archivos sensibles
+2. [ ] Crear repo PRIVADO en GitHub
+3. [ ] `git remote add origin [URL]`
+4. [ ] `git push -u origin master`
+5. [ ] Confirmar archivos sensibles NO subidos:
+   - ❌ contactos.json
+   - ❌ protocolos_data.json
+   - ❌ .panel_config.json
+   - ❌ memoria.json
+   - ❌ historial.json
+   - ❌ gastos.json
+   - ❌ whatsapp_session/
+
+---
+
+## 🔧 MEJORAS FUTURAS
+
+### Panel de Protocolos
+- [ ] Botón "🧪 Probar" para ejecutar desde panel
+- [ ] Búsqueda/filtro de protocolos
+- [ ] Mostrar fecha de creación
+- [ ] Categorías o tags
+- [ ] Duplicar protocolo
+
+### WhatsApp
+- [ ] Envío 100% automático con Selenium
+- [ ] Respuestas automáticas inteligentes
+- [ ] Leer mensajes completos (no solo preview)
+- [ ] Enviar imágenes/archivos
+
+### Búsqueda Inteligente
+- [ ] Resúmenes más largos opcionales
+- [ ] Guardar conversación de búsqueda
+- [ ] Sugerir preguntas relacionadas
+- [ ] Buscar en fuentes específicas
+
+### General
+- [ ] Modo offline (sin Ollama)
+- [ ] Atajos de teclado personalizados
+- [ ] Themes/skins
+- [ ] Logs de actividad
 - [ ] Estadísticas de uso
-- [ ] Backup automático de protocolos
-- [ ] Sincronización entre dispositivos
-
-### 12. 🔐 Seguridad
-- [ ] Autenticación de dos factores para panel
-- [ ] Cifrado de protocolos_data.json
-- [ ] Logs de acceso al panel
-- [ ] Rate limiting para intentos de código
-
-### 13. 🎤 Voz
-- [ ] Activación por voz del panel ("Midnight, panel secreto")
-- [ ] Crear protocolos por voz
-- [ ] Ejecutar protocolos por voz con confirmación
 
 ---
 
-## ✅ COMPLETADO HOY (2024-11-24)
+## 📝 COMANDOS ÚTILES
 
-- [x] Panel de protocolos con código de acceso
-- [x] Código por defecto "midnight"
-- [x] UI mejorada del panel (tamaños ajustados)
-- [x] Fix: Panel muestra protocolos después de guardar
-- [x] Fix: Código "midnight" abre panel correctamente
-- [x] Fix: Protocolos personalizados se ejecutan
-- [x] Feature: Validación de código para editar
-- [x] Feature: Envío automático 100% con Selenium
-- [x] Eliminados archivos .md desactualizados
-- [x] Documentación completa del panel
+### Iniciar Midnight:
+```
+Win + "midnight" + Enter
+```
 
----
+### Búsquedas:
+```
+"por qué el cielo es azul" → Resumen IA
+"busca recetas" → Google
+"busca imágenes de gatos" → Google Imágenes
+```
 
-## 📝 NOTAS
+### Mensajes:
+```
+"envía a Massiel hola"
+"dile a David que todo bien"
+"manda a Mamá: llego tarde"
+```
 
-### Código del panel
-- Código por defecto: `midnight`
-- Archivo: `.panel_config.json` (cifrado SHA-256)
-- Cambiar desde: Panel → ⚙️ Config → Cambiar código
+### WhatsApp Monitor:
+```
+"monitorear whatsapp" → Activa notificaciones
+"detener monitoreo" → Desactiva
+```
 
-### Protocolos actuales
-- `iter` - Mensaje WhatsApp a Midnight
-- `musica` - Abrir Spotify
-- `noticias` - Buscar noticias
-- `intern` - 🚨 Emergencia a Massiel (NUEVO)
-
-### Contactos configurados
-- Massiel: +573195633605
-- David Felipe: +573157131157
-
----
-
-## 🎯 OBJETIVO MAÑANA
-
-1. **VERIFICAR** que protocolo "intern" funciona correctamente
-2. **PROBAR** todas las funciones del panel
-3. **SUBIR** a GitHub como repositorio privado
-4. **CREAR** más protocolos útiles
-5. **DOCUMENTAR** lo que falta
+### Panel:
+```
+Escribe: "midnight" → Abre panel
+Código: midnight
+```
 
 ---
 
-## 📞 SOPORTE
+## 🎯 PRIORIDAD PARA MAÑANA
 
-Si algo no funciona:
-1. Revisar terminal para ver errores
-2. Verificar que Chrome está instalado
-3. Verificar que Selenium está instalado: `pip list | grep selenium`
-4. Verificar archivos de configuración existen
-5. Revisar logs en la terminal
+1. ✅ **PROBAR** todo lo implementado hoy
+2. 🔧 **FIX** bugs que se encuentren
+3. 📤 **SUBIR** a GitHub (PRIVADO)
+4. 📱 **CONFIGURAR** Selenium para envío automático
+5. 🤖 **CREAR** más protocolos útiles
 
 ---
 
-**Última actualización:** 2024-11-24
-**Estado del proyecto:** ✅ Funcional - Listo para testing
-**Próximo milestone:** GitHub privado + Testing completo
+## 📊 PROGRESO
+
+**Funcionalidades totales:** 15
+**Completadas:** 8 (53%)
+**En testing:** 6 (40%)
+**Pendientes:** 1 (7%)
+
+---
+
+## 🆘 SI ALGO NO FUNCIONA
+
+### Midnight no abre:
+```powershell
+Remove-Item c:\asistente\interfaz.lock -Force
+```
+
+### Ollama timeout:
+```bash
+ollama serve
+```
+
+### WhatsApp no envía:
+- Verifica contacto en contactos.json
+- Verifica Chrome instalado
+- Presiona Enter manualmente
+
+### Panel no abre:
+- Verifica código: "midnight"
+- Lee COMO_INICIAR.md
+- Lee PANEL_PROTOCOLOS.md
+
+---
+
+**Estado del proyecto:** 🟢 Funcional - En testing
+**Siguiente milestone:** Testing completo + GitHub
