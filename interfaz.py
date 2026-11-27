@@ -954,21 +954,24 @@ class VentanaMidnight:
 
             # Generar resumen con Ollama
             if profundizar:
-                prompt = f"""Basándote en esta información: {info_completa}
+                sistema = "Eres un asistente que genera resúmenes informativos detallados. Sé preciso y completo."
+                mensaje_usuario = f"""Basándote en esta información: {info_completa}
 
 Genera un resumen DETALLADO (5-7 oraciones) sobre: {pregunta}
 
 Incluye los puntos más importantes y detalles relevantes."""
             else:
-                prompt = f"""Basándote en esta información: {info_completa}
+                sistema = "Eres un asistente que genera resúmenes muy breves y concisos. Máximo 2-3 oraciones."
+                mensaje_usuario = f"""Basándote en esta información: {info_completa}
 
 Genera un resumen MUY BREVE (2-3 oraciones máximo) sobre: {pregunta}
 
 Sé conciso y directo."""
 
-            resumen = self.generar_respuesta_ollama(prompt)
+            mensajes = [{"role": "user", "content": mensaje_usuario}]
+            resumen = consultar_ollama(mensajes, sistema)
 
-            if not resumen or "error" in resumen.lower():
+            if not resumen or "error" in resumen.lower() or "⚠️" in resumen or "❌" in resumen:
                 # Fallback: usar primeros snippets
                 resumen = snippets[0][:300]
 
