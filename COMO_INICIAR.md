@@ -66,8 +66,18 @@ python interfaz.py
 
 ## 🔧 TROUBLESHOOTING
 
-### ❌ "No abre nada"
-**Causa:** Puede estar abierto ya en segundo plano
+### ❌ "No abre nada" (PROBLEMA COMÚN)
+**Causa 1:** Archivo de lock bloqueando el inicio
+
+**Solución (MÁS COMÚN):**
+```powershell
+# Eliminar archivo de lock
+Remove-Item "c:\asistente\interfaz.lock" -Force
+```
+
+Luego intenta abrir Midnight de nuevo.
+
+**Causa 2:** Ya está abierto en segundo plano
 
 **Solución:**
 1. Busca el ícono de Midnight en la bandeja del sistema (esquina inferior derecha)
@@ -79,6 +89,14 @@ python interfaz.py
    ```powershell
    Stop-Process -Name pythonw -Force
    ```
+
+**Causa 3:** Error al iniciar (usar modo debug)
+
+**Solución:**
+```
+Ejecuta: c:\asistente\midnight_debug.bat
+```
+Verás los errores en la consola.
 
 ---
 
