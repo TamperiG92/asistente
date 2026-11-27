@@ -1809,7 +1809,7 @@ Responde SOLO con el código Python de una función llamada 'protocolo_{nombre.r
             if nombre_eliminar:
                 return f"Para eliminar protocolos edita manualmente C:\\asistente\\protocolos.py y quita la función '{nombre_eliminar}'."
 
-        if "mensaje" in texto_lower and any(p in texto_lower for p in ["envia", "envías", "manda", "escribe", "dile", "mandar", "enviar", "escribir"]):
+        if any(p in texto_lower for p in ["envia", "envías", "manda", "escribe", "dile", "mandar", "enviar", "escribir"]) and not protocolo_en_creacion:
 
             # Verificar si tiene hora programada
             hora_match = re.search(r'a\s+las?\s+(\d{1,2}(?::\d{2})?)\s*(am|pm|de la mañana|de la tarde|de la noche)?', texto_lower)
@@ -1846,18 +1846,44 @@ Responde SOLO con el código Python de una función llamada 'protocolo_{nombre.r
 
             # Si no tiene hora, enviar de inmediato
             partes = texto_lower.replace("por whatsapp", " ").replace("whatsapp", " ").replace("por wa", " ")
-            for p in ["envía un mensaje a", "envia un mensaje a", "envía mensaje a", "envia mensaje a",
-                       "escríbele a", "escribele a", "manda un mensaje a", "mandar un mensaje a",
-                       "manda mensaje a", "enviar un mensaje a", "escribe un mensaje a",
-                       "escribir un mensaje a", "dile a", "dile"]:
+
+            # Patrones de envío de mensaje
+            patrones = [
+                "envía un mensaje a", "envia un mensaje a", "envía mensaje a", "envia mensaje a",
+                "escríbele a", "escribele a", "manda un mensaje a", "mandar un mensaje a",
+                "manda mensaje a", "enviar un mensaje a", "escribe un mensaje a",
+                "escribir un mensaje a", "dile a", "envía a", "envia a", "manda a",
+                "escribe a", "enviar a", "mandar a"
+            ]
+
+            for p in patrones:
                 partes = partes.replace(p, "|").strip()
             partes = partes.split("|")
+
             if len(partes) >= 2:
-                contacto = partes[1].split("diciendo")[0].split("que diga")[0].split("por")[0].split("el mensaje")[0].split("un mensaje")[0].strip().title()
-                mensaje = texto_lower.split("diciendo")[-1].split("que diga")[-1].strip() if "diciendo" in texto_lower or "que diga" in texto_lower else "Hola"
-                if self.enviar_whatsapp(contacto, mensaje):
-                    return f"Mensaje enviado a {contacto}."
-                return "No pude enviar el mensaje."
+                # Extraer contacto (antes de 'diciendo', 'que', ':', etc.)
+                resto = partes[1]
+                for separador in ["diciendo", "que diga", "que", ":", "el mensaje", "un mensaje"]:
+                    if separador in resto:
+                        contacto = resto.split(separador)[0].strip().title()
+                        break
+                else:
+                    contacto = resto.strip().title()
+
+                # Extraer mensaje (después de 'diciendo', 'que', ':', etc.)
+                mensaje = "Hola"
+                for separador in ["diciendo", "que diga", "que ", ":"]:
+                    if separador in texto_lower:
+                        mensaje = texto_lower.split(separador)[-1].strip()
+                        break
+
+                # Limpiar mensaje de palabras extras
+                mensaje = mensaje.replace("por favor", "").replace("porfavor", "").strip()
+
+                if contacto:
+                    if self.enviar_whatsapp(contacto, mensaje):
+                        return f"Mensaje enviado a {contacto}: {mensaje}"
+                    return "No pude enviar el mensaje."
 
         # ═══════════════════════════════════════════════════════════════
         # COMANDOS DE WHATSAPP MONITOR
