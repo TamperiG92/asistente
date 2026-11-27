@@ -46,18 +46,21 @@ python interfaz.py
 
 ---
 
-### 4. 🔍 **Desde el Menú Inicio de Windows**
+### 4. 🔍 **Desde el Menú Inicio de Windows** ✅ RECOMENDADO
 
-**Método 1: Buscar**
+**Método 1: Buscar** (YA CONFIGURADO)
 1. Presiona `Win` (tecla de Windows)
 2. Escribe "Midnight"
-3. Debería aparecer el acceso directo
+3. Aparecerá el acceso directo ✅
 4. Enter para abrir
 
+**Ubicación del acceso directo:**
+- `C:\Users\dell\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Midnight.lnk`
+
 **Método 2: Anclar a Inicio**
-1. Click derecho en `Midnight.lnk` en el escritorio
-2. "Anclar a Inicio"
-3. Ahora aparecerá en el menú de inicio
+1. Busca "Midnight" con Win
+2. Click derecho → "Anclar a Inicio"
+3. Ahora aparecerá como mosaico en el menú de inicio
 
 ---
 
@@ -202,12 +205,15 @@ Ahora puedes abrir Midnight con ese atajo ✨
 ## 📍 UBICACIONES IMPORTANTES
 
 ```
-Proyecto:        C:\asistente\
-Escritorio:      C:\Users\dell\OneDrive\Escritorio\
-Acceso directo:  C:\Users\dell\OneDrive\Escritorio\Midnight.lnk
-Python:          C:\Python314\pythonw.exe
-Interfaz:        C:\asistente\interfaz.py
-Inicio .bat:     C:\asistente\midnight.bat
+Proyecto:              C:\asistente\
+Escritorio:            C:\Users\dell\OneDrive\Escritorio\
+Acceso directo (Escritorio):  
+                       C:\Users\dell\OneDrive\Escritorio\Midnight.lnk
+Acceso directo (Menú Inicio):  
+                       C:\Users\dell\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Midnight.lnk
+Python:                C:\Python314\pythonw.exe
+Interfaz:              C:\asistente\interfaz.py
+Inicio .bat:           C:\asistente\midnight.bat
 ```
 
 ---
