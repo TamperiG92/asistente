@@ -1508,16 +1508,58 @@ Sé conciso y directo."""
                 return "Ok, si necesitas algo más, avísame."
             # Si no es ni sí ni no, continuar con detección normal
 
-        # Detectar preguntas directas (sin "busca")
+        # ══════════════════════════════════════════════════════════════════
+        # BÚSQUEDAS CON NAVEGADOR (comando explícito "busca")
+        # ══════════════════════════════════════════════════════════════════
+
+        # Detectar "busca imágenes de X" o "buscar imágenes de X"
+        if any(p in texto_lower for p in ["busca imágenes", "buscar imágenes", "buscame imágenes",
+                                           "busca imagenes", "buscar imagenes", "buscame imagenes"]):
+            query = texto_lower
+            for p in ["busca imágenes de", "buscar imágenes de", "buscame imágenes de",
+                     "busca imagenes de", "buscar imagenes de", "buscame imagenes de",
+                     "busca imágenes", "buscar imágenes", "buscame imágenes",
+                     "busca imagenes", "buscar imagenes", "buscame imagenes"]:
+                query = query.replace(p, "").strip()
+            query = query.strip(" ,¿?¡!")
+
+            if query and len(query) > 2:
+                chrome = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+                url_busqueda = f"https://www.google.com/search?q={urllib.parse.quote_plus(query)}&tbm=isch"
+                try:
+                    subprocess.Popen([chrome, url_busqueda])
+                except Exception:
+                    webbrowser.open(url_busqueda)
+                return f"Abrí Google Imágenes con la búsqueda de {query}."
+
+        # Detectar "busca X" genérico (sin "imágenes")
+        elif any(p in texto_lower for p in ["busca ", "buscar ", "buscame ", "búscame "]):
+            # Excluir si es parte de crear protocolo
+            if not protocolo_en_creacion:
+                query = texto_lower
+                for p in ["busca ", "buscar ", "buscame ", "búscame "]:
+                    query = query.replace(p, "").strip()
+                query = query.strip(" ,¿?¡!")
+
+                if query and len(query) > 2:
+                    chrome = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+                    url_busqueda = f"https://www.google.com/search?q={urllib.parse.quote_plus(query)}"
+                    try:
+                        subprocess.Popen([chrome, url_busqueda])
+                    except Exception:
+                        webbrowser.open(url_busqueda)
+                    return f"Abrí Google con la búsqueda de {query}."
+
+        # Detectar preguntas directas (sin "busca") → resumen inteligente
         palabras_pregunta = ["por qué", "porque", "por que", "cómo", "como", "cuándo", "cuando",
                            "dónde", "donde", "quién", "quien", "qué es", "que es", "qué son", "que son"]
 
         es_pregunta = any(palabra in texto_lower for palabra in palabras_pregunta)
 
-        # Si es una pregunta y no está en medio de crear protocolo
+        # Si es una pregunta y NO dice "busca" explícitamente
         if es_pregunta and not protocolo_en_creacion and len(texto.split()) > 2:
             # Verificar que no sea un comando específico (abrir, enviar, etc.)
-            comandos_especificos = ["abre", "abrir", "envía", "envia", "manda", "cierra", "cerrar"]
+            comandos_especificos = ["abre", "abrir", "envía", "envia", "manda", "cierra", "cerrar", "busca", "buscar"]
             if not any(cmd in texto_lower for cmd in comandos_especificos):
                 print(f"🤔 Pregunta detectada: {texto}")
                 respuesta = self.buscar_inteligente(texto, profundizar=False)
@@ -2135,42 +2177,8 @@ Responde SOLO con el código Python de una función llamada 'protocolo_{nombre.r
             subprocess.run("powershell -Command \"(Get-WmiObject -Namespace root\\WMI -Class WmiMonitorBrightnessMethods)[0].WmiSetBrightness(1,50)\"", shell=True)
             return "Brillo al 50%."
 
-        elif any(p in texto_lower for p in ["busca en google", "buscar en google",
-                                              "busca en internet", "buscar en internet",
-                                              "googlea", "googlealo", "googlealo"]):
-            query = texto_lower
-            for p in ["busca en google", "buscar en google", "busca en internet",
-                       "buscar en internet", "googlea", "googlealo"]:
-                query = query.replace(p, "").strip()
-            query = query.strip(" ,¿?¡!")
-            chrome = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
-            url_busqueda = f"https://www.google.com/search?q={urllib.parse.quote_plus(query)}"
-            try:
-                subprocess.Popen([chrome, url_busqueda])
-            except Exception:
-                webbrowser.open(url_busqueda)
-            return f"Abrí Google con la búsqueda de {query}."
-
-        elif any(p in texto_lower for p in ["busca", "buscar", "investiga", "dime sobre",
-                                              "qué sabes de", "que sabes de", "quien fue",
-                                              "quién fue", "que es", "qué es",
-                                              "que significa", "qué significa"]):
-            query = texto_lower
-            for p in ["busca", "buscar", "investiga", "dime sobre", "qué sabes de",
-                       "que sabes de", "quien fue", "quién fue", "que es", "qué es",
-                       "que significa", "qué significa"]:
-                query = query.replace(p, "").strip()
-            query = query.strip(" ,¿?¡!")
-            if query and len(query) > 2:
-                # Abrir Chrome con la búsqueda en paralelo
-                chrome = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
-                url_busqueda = f"https://www.google.com/search?q={urllib.parse.quote_plus(query)}"
-                try:
-                    subprocess.Popen([chrome, url_busqueda])
-                except Exception:
-                    webbrowser.open(url_busqueda)
-                # Y devolver None para que Claude responda con el contexto web
-                return None
+        # NOTA: Búsquedas genéricas movidas arriba (antes de preguntas directas)
+        # para mejor organización y evitar conflictos
 
         elif any(p in texto_lower for p in ["busca en youtube", "pon en youtube"]):
             query = texto_lower.replace("busca en youtube", "").replace("pon en youtube", "").strip()
