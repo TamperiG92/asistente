@@ -1132,7 +1132,8 @@ Sé conciso y directo."""
                         print(f"⚠️ No se pudo iniciar WhatsApp Web")
 
             except Exception as e:
-                print(f"WhatsAppMonitor falló: {e}")
+                print(f"⚠️ WhatsAppMonitor falló: {e}")
+                print(f"💡 Intentando método alternativo (abrir navegador)...")
 
             # MÉTODO 2: WhatsApp Web CON NÚMERO (Abre navegador, no envía automáticamente)
             try:
@@ -1156,14 +1157,14 @@ Sé conciso y directo."""
                     webbrowser.open(url)
                     print(f"🌐 WhatsApp Web abierto para {contacto} ({numero})")
                     print(f"⚠️ DEBES PRESIONAR ENTER MANUALMENTE para enviar")
-                    return False  # No enviado automáticamente
+                    return True  # Abrió WhatsApp Web (manual)
                 else:
                     # Sin número, manual
                     url = f"https://web.whatsapp.com/send?text={mensaje_encoded}"
                     webbrowser.open(url)
                     print(f"⚠️  Número de {contacto} no encontrado")
                     print(f"💡 Busca manualmente y presiona Enter")
-                    return False
+                    return True  # Abrió WhatsApp (buscar manual)
 
             except Exception as e:
                 print(f"WhatsApp Web falló: {e}")
@@ -1881,9 +1882,10 @@ Responde SOLO con el código Python de una función llamada 'protocolo_{nombre.r
                 mensaje = mensaje.replace("por favor", "").replace("porfavor", "").strip()
 
                 if contacto:
-                    if self.enviar_whatsapp(contacto, mensaje):
-                        return f"Mensaje enviado a {contacto}: {mensaje}"
-                    return "No pude enviar el mensaje."
+                    resultado = self.enviar_whatsapp(contacto, mensaje)
+                    if resultado:
+                        return f"Abrí WhatsApp Web para {contacto}. Mensaje: '{mensaje}'. Presiona Enter para enviar."
+                    return "No pude abrir WhatsApp."
 
         # ═══════════════════════════════════════════════════════════════
         # COMANDOS DE WHATSAPP MONITOR
