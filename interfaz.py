@@ -1118,74 +1118,56 @@ Sé conciso y directo."""
 
     def enviar_whatsapp(self, contacto, mensaje):
         """
-        Envía mensaje de WhatsApp AUTOMÁTICAMENTE usando Selenium
+        Envía mensaje de WhatsApp abriendo la APLICACIÓN directamente
         """
         try:
-            # MÉTODO 1: WhatsAppMonitor con Selenium (100% AUTOMÁTICO)
-            try:
-                # Si ya existe el monitor, usarlo
-                if self.whatsapp_monitor:
-                    print(f"📤 Enviando mensaje a {contacto} con WhatsAppMonitor...")
-                    if self.whatsapp_monitor.enviar_mensaje(contacto, mensaje):
-                        print(f"✅ Mensaje enviado correctamente a {contacto}")
-                        return True
-                    else:
-                        print(f"⚠️ WhatsAppMonitor falló, intentando con método alternativo...")
-                else:
-                    # Inicializar monitor temporal para enviar
-                    print(f"📤 Inicializando WhatsApp Web para enviar a {contacto}...")
-                    from whatsapp_monitor import WhatsAppMonitor
-                    monitor_temp = WhatsAppMonitor()
+            import urllib.parse
 
-                    if monitor_temp.iniciar_whatsapp_web():
-                        time.sleep(3)  # Esperar a que cargue
-                        if monitor_temp.enviar_mensaje(contacto, mensaje):
-                            print(f"✅ Mensaje enviado correctamente a {contacto}")
-                            monitor_temp.cerrar()
-                            return True
-                        else:
-                            print(f"⚠️ No se pudo enviar el mensaje")
-                            monitor_temp.cerrar()
-                    else:
-                        print(f"⚠️ No se pudo iniciar WhatsApp Web")
+            # Obtener número del contacto
+            contactos_file = os.path.join(os.path.dirname(__file__), "contactos.json")
+            numero = None
 
-            except Exception as e:
-                print(f"⚠️ WhatsAppMonitor falló: {e}")
-                print(f"💡 Intentando método alternativo (abrir navegador)...")
+            if os.path.exists(contactos_file):
+                with open(contactos_file, "r", encoding="utf-8") as f:
+                    contactos = json.load(f)
+                numero = contactos.get(contacto.lower())
 
-            # MÉTODO 2: WhatsApp Web CON NÚMERO (Abre navegador, no envía automáticamente)
-            try:
-                import urllib.parse
+            mensaje_encoded = urllib.parse.quote(mensaje)
 
-                # Obtener número del contacto
-                contactos_file = os.path.join(os.path.dirname(__file__), "contactos.json")
-                numero = None
+            # MÉTODO 1: Abrir aplicación de WhatsApp (PREFERIDO)
+            if numero:
+                numero_limpio = numero.replace("+", "").replace(" ", "")
+                # URI para abrir WhatsApp Desktop/App directamente
+                whatsapp_uri = f"whatsapp://send?phone={numero_limpio}&text={mensaje_encoded}"
 
-                if os.path.exists(contactos_file):
-                    with open(contactos_file, "r", encoding="utf-8") as f:
-                        contactos = json.load(f)
-                    numero = contactos.get(contacto.lower())
-
-                mensaje_encoded = urllib.parse.quote(mensaje)
-
-                # Si tenemos el número, automático
-                if numero:
-                    numero_limpio = numero.replace("+", "").replace(" ", "")
+                try:
+                    # Intentar abrir con la app de WhatsApp
+                    subprocess.Popen(["cmd", "/c", "start", whatsapp_uri], shell=True)
+                    print(f"✅ WhatsApp abierto para {contacto}")
+                    print(f"💬 Mensaje: {mensaje}")
+                    print(f"📱 Presiona Enter en WhatsApp para enviar")
+                    return True
+                except Exception as e:
+                    print(f"⚠️ App WhatsApp no disponible: {e}")
+                    # Fallback a WhatsApp Web
                     url = f"https://web.whatsapp.com/send?phone={numero_limpio}&text={mensaje_encoded}"
                     webbrowser.open(url)
-                    print(f"🌐 WhatsApp Web abierto para {contacto} ({numero})")
-                    print(f"⚠️ DEBES PRESIONAR ENTER MANUALMENTE para enviar")
-                    return True  # Abrió WhatsApp Web (manual)
-                else:
-                    # Sin número, manual
-                    url = f"https://web.whatsapp.com/send?text={mensaje_encoded}"
-                    webbrowser.open(url)
-                    print(f"⚠️  Número de {contacto} no encontrado")
-                    print(f"💡 Busca manualmente y presiona Enter")
-                    return True  # Abrió WhatsApp (buscar manual)
+                    print(f"🌐 Abrí WhatsApp Web como alternativa")
+                    return True
+            else:
+                # Sin número, abrir WhatsApp para buscar manualmente
+                print(f"⚠️ Número de {contacto} no encontrado en contactos.json")
+                # Intentar abrir WhatsApp app
+                try:
+                    subprocess.Popen(["cmd", "/c", "start", "whatsapp://"], shell=True)
+                    print(f"💡 Busca a {contacto} manualmente y envía: {mensaje}")
+                    return True
+                except:
+                    return False
 
-            except Exception as e:
-                print(f"WhatsApp Web falló: {e}")
+        except Exception as e:
+            print(f"❌ Error al enviar WhatsApp: {e}")
+            return False
 
             # MÉTODO 2: Cola de mensajes (CERO INTERRUPCIÓN)
             try:
