@@ -1881,21 +1881,33 @@ Responde SOLO con el código Python de una función llamada 'protocolo_{nombre.r
             partes = partes.split("|")
 
             if len(partes) >= 2:
-                # Extraer contacto (antes de 'diciendo', 'que', ':', etc.)
-                resto = partes[1]
-                for separador in ["diciendo", "que diga", "que", ":", "el mensaje", "un mensaje"]:
-                    if separador in resto:
-                        contacto = resto.split(separador)[0].strip().title()
-                        break
-                else:
-                    contacto = resto.strip().title()
-
-                # Extraer mensaje (después de 'diciendo', 'que', ':', etc.)
+                # Extraer contacto y mensaje
+                resto = partes[1].strip()
+                contacto = ""
                 mensaje = "Hola"
+
+                # Buscar separadores explícitos (diciendo, que, :)
+                separador_encontrado = False
                 for separador in ["diciendo", "que diga", "que ", ":"]:
-                    if separador in texto_lower:
-                        mensaje = texto_lower.split(separador)[-1].strip()
+                    if separador in resto:
+                        partes_msg = resto.split(separador, 1)
+                        contacto = partes_msg[0].strip().title()
+                        if len(partes_msg) > 1:
+                            mensaje = partes_msg[1].strip()
+                        separador_encontrado = True
                         break
+
+                # Si no hay separador, forma simple: "envía a Massiel hola"
+                if not separador_encontrado:
+                    palabras = resto.split()
+                    if len(palabras) >= 2:
+                        # Primera palabra = contacto, resto = mensaje
+                        contacto = palabras[0].title()
+                        mensaje = " ".join(palabras[1:])
+                    elif len(palabras) == 1:
+                        # Solo contacto, mensaje por defecto
+                        contacto = palabras[0].title()
+                        mensaje = "Hola"
 
                 # Limpiar mensaje de palabras extras
                 mensaje = mensaje.replace("por favor", "").replace("porfavor", "").strip()
