@@ -1,9 +1,19 @@
 # 📋 PENDIENTES - Midnight
-**Última actualización:** 2026-11-27
+**Última actualización:** 2026-11-28
 
 ---
 
-## ✅ COMPLETADO HOY (2026-11-27)
+## ✅ COMPLETADO HOY (2026-11-28)
+
+### Bugs corregidos:
+- [x] ✅ **Fix parsing mensajes:** "envía a Massiel hola" ahora funciona correctamente
+  - Antes: contacto = "Massiel Hola" ❌
+  - Ahora: contacto = "Massiel", mensaje = "hola" ✅
+- [x] ✅ **Botones Cancelar/Pausar:** Ya funcionan correctamente
+  - Cancelar → "⏹ Procesamiento cancelado"
+  - Pausar → "⏸ Procesamiento pausado"
+
+## ✅ COMPLETADO AYER (2026-11-27)
 
 ### Funcionalidades nuevas:
 - [x] ✅ Midnight abre desde búsqueda de Windows
@@ -32,8 +42,9 @@
 - [ ] Probar: "busca recetas" (sin imágenes)
 - [ ] Verificar que abre Google normal
 
-### 3. 📱 **Envío de Mensajes**
-- [ ] Probar: "envía a Massiel hola"
+### 3. 📱 **Envío de Mensajes** ✅ CORREGIDO
+- [x] ✅ Probar: "envía a Massiel hola"
+- [x] ✅ Parsing correcto: contacto="Massiel", mensaje="hola"
 - [ ] Verificar que abre WhatsApp Web
 - [ ] Verificar que mensaje está pre-escrito
 - [ ] Presionar Enter y confirmar envío
