@@ -971,9 +971,19 @@ Sé conciso y directo."""
             mensajes = [{"role": "user", "content": mensaje_usuario}]
             resumen = consultar_ollama(mensajes, sistema)
 
-            if not resumen or "error" in resumen.lower() or "⚠️" in resumen or "❌" in resumen:
-                # Fallback: usar primeros snippets
-                resumen = snippets[0][:300]
+            # Si Ollama falla completamente, abrir navegador
+            if not resumen or "error" in resumen.lower() or "⚠️" in resumen or "❌" in resumen or "No puedo conectarme" in resumen:
+                print(f"⚠️ Ollama falló, abriendo navegador...")
+                # Abrir Google con la búsqueda
+                import urllib.parse
+                chrome = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+                url_busqueda = f"https://www.google.com/search?q={urllib.parse.quote_plus(pregunta)}"
+                try:
+                    subprocess.Popen([chrome, url_busqueda])
+                except Exception:
+                    webbrowser.open(url_busqueda)
+
+                return f"No pude generar el resumen, pero abrí Google con tu búsqueda: {pregunta}"
 
             # Guardar contexto
             self.tema_actual = pregunta
@@ -994,7 +1004,15 @@ Sé conciso y directo."""
 
         except Exception as e:
             print(f"❌ Error en búsqueda inteligente: {e}")
-            return f"Hubo un error al buscar: {e}"
+            # Si hay error, abrir navegador como fallback
+            import urllib.parse
+            chrome = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+            url_busqueda = f"https://www.google.com/search?q={urllib.parse.quote_plus(pregunta)}"
+            try:
+                subprocess.Popen([chrome, url_busqueda])
+            except Exception:
+                webbrowser.open(url_busqueda)
+            return f"Hubo un error, pero abrí Google con tu búsqueda: {pregunta}"
 
     @cached(ttl=600, maxsize=40)  # Cache búsquedas profundas por 10 minutos
     def buscar_y_resumir(self, query, max_urls=2):
@@ -1551,6 +1569,25 @@ Sé conciso y directo."""
                         webbrowser.open(url_busqueda)
                     return f"Abrí Google con la búsqueda de {query}."
 
+        # Detectar búsqueda de noticias (caso especial)
+        if any(palabra in texto_lower for palabra in ["noticias", "noticia", "últimas noticias", "ultimas noticias", "qué pasó", "que paso"]):
+            # Buscar noticias recientes
+            query = texto_lower
+            for p in ["noticias de", "noticia de", "noticias sobre", "noticia sobre",
+                     "últimas noticias", "ultimas noticias", "qué pasó con", "que paso con"]:
+                query = query.replace(p, "").strip()
+            query = query.strip(" ,¿?¡!")
+
+            if query and len(query) > 2:
+                chrome = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+                # Google News con búsqueda
+                url_busqueda = f"https://news.google.com/search?q={urllib.parse.quote_plus(query)}"
+                try:
+                    subprocess.Popen([chrome, url_busqueda])
+                except Exception:
+                    webbrowser.open(url_busqueda)
+                return f"Abrí Google News con noticias sobre: {query}"
+
         # Detectar preguntas directas (sin "busca") → resumen inteligente
         palabras_pregunta = ["por qué", "porque", "por que", "cómo", "como", "cuándo", "cuando",
                            "dónde", "donde", "quién", "quien", "qué es", "que es", "qué son", "que son"]
@@ -1882,10 +1919,15 @@ Responde SOLO con el código Python de una función llamada 'protocolo_{nombre.r
                 mensaje = mensaje.replace("por favor", "").replace("porfavor", "").strip()
 
                 if contacto:
+                    print(f"📤 Intentando enviar a: {contacto}")
+                    print(f"💬 Mensaje: {mensaje}")
                     resultado = self.enviar_whatsapp(contacto, mensaje)
+                    print(f"✅ Resultado: {resultado}")
                     if resultado:
                         return f"Abrí WhatsApp Web para {contacto}. Mensaje: '{mensaje}'. Presiona Enter para enviar."
-                    return "No pude abrir WhatsApp."
+                    return f"No pude abrir WhatsApp para {contacto}."
+                else:
+                    return "No entendí a quién quieres enviar el mensaje."
 
         # ═══════════════════════════════════════════════════════════════
         # COMANDOS DE WHATSAPP MONITOR
