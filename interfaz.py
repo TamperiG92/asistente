@@ -877,23 +877,30 @@ class VentanaMidnight:
     async def hablar(self, texto, idioma="es"):
         self.hablando = True
         try:
-            texto_limpio = texto
-            texto_limpio = re.sub(r'\*\*(.*?)\*\*', r'\1', texto_limpio)
-            texto_limpio = re.sub(r'\*(.*?)\*', r'\1', texto_limpio)
-            texto_limpio = re.sub(r'```[\s\S]*?```', '', texto_limpio)
-            texto_limpio = re.sub(r'`([^`]+)`', r'\1', texto_limpio)
-            texto_limpio = re.sub(r'#{1,6}\s+', '', texto_limpio)
-            texto_limpio = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', texto_limpio)
-            texto_limpio = texto_limpio.replace('*', '').replace('_', '').replace('~', '')
-            voz = "es-CO-SalomeNeural" if idioma == "es" else "en-US-JennyNeural"
-            comunicar = edge_tts.Communicate(texto_limpio, voz)
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as f:
-                archivo_audio = f.name
-            await comunicar.save(archivo_audio)
-            data, samplerate = sf.read(archivo_audio)
-            sd.play(data, samplerate)
-            sd.wait()
-            os.unlink(archivo_audio)
+            # DESACTIVADO TEMPORALMENTE - Edge TTS da error 403
+            # Microsoft cambió su API y está bloqueado
+            print(f"🔇 Voz desactivada (Edge TTS no disponible)")
+            print(f"   Texto que se diría: {texto[:100]}...")
+            return  # Salir sin intentar hablar
+
+            # Código original comentado:
+            # texto_limpio = texto
+            # texto_limpio = re.sub(r'\*\*(.*?)\*\*', r'\1', texto_limpio)
+            # texto_limpio = re.sub(r'\*(.*?)\*', r'\1', texto_limpio)
+            # texto_limpio = re.sub(r'```[\s\S]*?```', '', texto_limpio)
+            # texto_limpio = re.sub(r'`([^`]+)`', r'\1', texto_limpio)
+            # texto_limpio = re.sub(r'#{1,6}\s+', '', texto_limpio)
+            # texto_limpio = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', texto_limpio)
+            # texto_limpio = texto_limpio.replace('*', '').replace('_', '').replace('~', '')
+            # voz = "es-CO-SalomeNeural" if idioma == "es" else "en-US-JennyNeural"
+            # comunicar = edge_tts.Communicate(texto_limpio, voz)
+            # with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as f:
+            #     archivo_audio = f.name
+            # await comunicar.save(archivo_audio)
+            # data, samplerate = sf.read(archivo_audio)
+            # sd.play(data, samplerate)
+            # sd.wait()
+            # os.unlink(archivo_audio)
         except Exception as e:
             print(f"Error de voz: {e}")
         finally:
