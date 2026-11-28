@@ -1123,6 +1123,10 @@ Sé conciso y directo."""
         try:
             import urllib.parse
 
+            print(f"\n🔍 DEBUG - enviar_whatsapp()")
+            print(f"   Contacto recibido: '{contacto}'")
+            print(f"   Mensaje recibido: '{mensaje}'")
+
             # Obtener número del contacto
             contactos_file = os.path.join(os.path.dirname(__file__), "contactos.json")
             numero = None
@@ -1130,7 +1134,11 @@ Sé conciso y directo."""
             if os.path.exists(contactos_file):
                 with open(contactos_file, "r", encoding="utf-8") as f:
                     contactos = json.load(f)
+                print(f"   Contactos disponibles: {list(contactos.keys())}")
                 numero = contactos.get(contacto.lower())
+                print(f"   Número encontrado para '{contacto.lower()}': {numero}")
+            else:
+                print(f"   ❌ Archivo contactos.json no existe")
 
             mensaje_encoded = urllib.parse.quote(mensaje)
 
@@ -1139,34 +1147,32 @@ Sé conciso y directo."""
                 numero_limpio = numero.replace("+", "").replace(" ", "")
                 # URI para abrir WhatsApp Desktop/App directamente
                 whatsapp_uri = f"whatsapp://send?phone={numero_limpio}&text={mensaje_encoded}"
+                print(f"   URI generada: {whatsapp_uri}")
 
                 try:
                     # Intentar abrir con la app de WhatsApp
                     subprocess.Popen(["cmd", "/c", "start", whatsapp_uri], shell=True)
-                    print(f"✅ WhatsApp abierto para {contacto}")
-                    print(f"💬 Mensaje: {mensaje}")
-                    print(f"📱 Presiona Enter en WhatsApp para enviar")
+                    print(f"   ✅ Comando ejecutado - WhatsApp debería abrirse")
+                    self.agregar_mensaje_sistema(f"✅ WhatsApp abierto para {contacto}. Presiona Enter para enviar.")
                     return True
                 except Exception as e:
-                    print(f"⚠️ App WhatsApp no disponible: {e}")
+                    print(f"   ⚠️ App WhatsApp no disponible: {e}")
                     # Fallback a WhatsApp Web
                     url = f"https://web.whatsapp.com/send?phone={numero_limpio}&text={mensaje_encoded}"
                     webbrowser.open(url)
-                    print(f"🌐 Abrí WhatsApp Web como alternativa")
+                    print(f"   🌐 Abrí WhatsApp Web como alternativa")
+                    self.agregar_mensaje_sistema(f"🌐 WhatsApp Web abierto para {contacto}")
                     return True
             else:
                 # Sin número, abrir WhatsApp para buscar manualmente
-                print(f"⚠️ Número de {contacto} no encontrado en contactos.json")
-                # Intentar abrir WhatsApp app
-                try:
-                    subprocess.Popen(["cmd", "/c", "start", "whatsapp://"], shell=True)
-                    print(f"💡 Busca a {contacto} manualmente y envía: {mensaje}")
-                    return True
-                except:
-                    return False
+                print(f"   ⚠️ Contacto '{contacto}' no encontrado en contactos.json")
+                self.agregar_mensaje_sistema(f"⚠️ Contacto '{contacto}' no encontrado. Agrégalo a contactos.json")
+                return False
 
         except Exception as e:
-            print(f"❌ Error al enviar WhatsApp: {e}")
+            print(f"   ❌ Error al enviar WhatsApp: {e}")
+            self.agregar_mensaje_sistema(f"❌ Error: {e}")
+            return False
             return False
 
             # MÉTODO 2: Cola de mensajes (CERO INTERRUPCIÓN)
@@ -1915,11 +1921,12 @@ Responde SOLO con el código Python de una función llamada 'protocolo_{nombre.r
                 if contacto:
                     print(f"📤 Intentando enviar a: {contacto}")
                     print(f"💬 Mensaje: {mensaje}")
+                    self.agregar_mensaje_sistema(f"📤 Enviando mensaje a {contacto}...")
                     resultado = self.enviar_whatsapp(contacto, mensaje)
                     print(f"✅ Resultado: {resultado}")
                     if resultado:
-                        return f"Abrí WhatsApp Web para {contacto}. Mensaje: '{mensaje}'. Presiona Enter para enviar."
-                    return f"No pude abrir WhatsApp para {contacto}."
+                        return f"Listo! Abrí WhatsApp para {contacto} con el mensaje '{mensaje}'. Presiona Enter para enviar."
+                    return f"No pude abrir WhatsApp para {contacto}. Verifica que esté instalado o que el contacto esté en contactos.json"
                 else:
                     return "No entendí a quién quieres enviar el mensaje."
 
@@ -1948,31 +1955,9 @@ Responde SOLO con el código Python de una función llamada 'protocolo_{nombre.r
                 webbrowser.open("https://web.whatsapp.com")
                 return "⚠️ Monitor de WhatsApp no disponible. Instala Selenium con: pip install selenium\nAbriendo WhatsApp Web..."
 
-            # Si no hay monitor, inicializarlo temporalmente
-            if not self.whatsapp_monitor:
-                self.agregar_mensaje_sistema("Iniciando WhatsApp Web para consultar mensajes...")
-                self.whatsapp_monitor = WhatsAppMonitor()
-                if not self.whatsapp_monitor.iniciar_whatsapp_web():
-                    self.whatsapp_monitor = None
-                    webbrowser.open("https://web.whatsapp.com")
-                    return "❌ No pude conectar con WhatsApp Web. Abriendo manualmente..."
-
-            # Obtener mensajes
-            try:
-                mensajes = self.whatsapp_monitor.obtener_mensajes_no_leidos()
-                if mensajes:
-                    respuesta = f"Tienes {len(mensajes)} chat(s) con mensajes nuevos:\n"
-                    for nombre, mensaje, cantidad in mensajes:
-                        respuesta += f"\n• {nombre}: \"{mensaje[:50]}{'...' if len(mensaje) > 50 else ''}\""
-                        if cantidad > 1:
-                            respuesta += f" (+{cantidad-1} más)"
-                    return respuesta
-                else:
-                    return "No tienes mensajes nuevos en WhatsApp."
-            except Exception as e:
-                print(f"Error al obtener mensajes: {e}")
-                webbrowser.open("https://web.whatsapp.com")
-                return "No pude consultar los mensajes. Abriendo WhatsApp Web."
+            # Mejor abrir WhatsApp Web directamente (más rápido y confiable)
+            webbrowser.open("https://web.whatsapp.com")
+            return "Abriendo WhatsApp Web para que veas tus mensajes. 📱"
 
         # Iniciar monitoreo de WhatsApp
         elif any(p in texto_lower for p in ["monitorear whatsapp", "monitorear wa", "activar notificaciones whatsapp",
