@@ -69,7 +69,7 @@ def consultar_ollama(mensajes, sistema):
                 "messages": historial_ollama,
                 "stream": False
             },
-            timeout=30
+            timeout=10  # Timeout reducido para fallar más rápido
         )
 
         if response.status_code != 200:
@@ -972,7 +972,7 @@ Sé conciso y directo."""
             resumen = consultar_ollama(mensajes, sistema)
 
             # Si Ollama falla completamente, abrir navegador
-            if not resumen or "error" in resumen.lower() or "⚠️" in resumen or "❌" in resumen or "No puedo conectarme" in resumen:
+            if not resumen or "error" in resumen.lower() or "⚠️" in resumen or "❌" in resumen or "No puedo conectarme" in resumen or "timeout" in resumen.lower():
                 print(f"⚠️ Ollama falló, abriendo navegador...")
                 # Abrir Google con la búsqueda
                 import urllib.parse
