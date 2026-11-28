@@ -1842,7 +1842,7 @@ Responde SOLO con el código Python de una función llamada 'protocolo_{nombre.r
             if nombre_eliminar:
                 return f"Para eliminar protocolos edita manualmente C:\\asistente\\protocolos.py y quita la función '{nombre_eliminar}'."
 
-        if any(p in texto_lower for p in ["envia", "envías", "manda", "escribe", "dile", "mandar", "enviar", "escribir"]) and not protocolo_en_creacion:
+        if any(p in texto_lower for p in ["envía", "envia", "envías", "manda", "escribe", "dile", "mandar", "enviar", "escribir"]) and not protocolo_en_creacion:
 
             # Verificar si tiene hora programada
             hora_match = re.search(r'a\s+las?\s+(\d{1,2}(?::\d{2})?)\s*(am|pm|de la mañana|de la tarde|de la noche)?', texto_lower)
@@ -2610,10 +2610,15 @@ Solo pregúntame lo que necesites y yo te ayudo.
                     await _responder(respuesta, "es")
                     return
 
+            print(f"\n🔍 DEBUG - procesar_comando()")
+            print(f"   Texto: '{texto}'")
             accion = self.ejecutar_accion(texto)
+            print(f"   Acción retornada: {accion}")
             if accion:
+                print(f"   ✅ Ejecutando acción, NO pasará por Ollama")
                 await _responder(accion, idioma)
                 return
+            print(f"   ⚠️ No hay acción, pasará por Ollama...")
 
             if any(p in texto_lower for p in ["dj", "modo dj", "aleatorio", "random", "azar",
                                                "sorpresa", "pon algo", "pon música", "pon musica",
