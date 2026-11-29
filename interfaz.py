@@ -1144,8 +1144,8 @@ Sé conciso y directo."""
                 copiado = False
 
             # Abrir WhatsApp Web
-            webbrowser.open("https://web.whatsapp.com")
-            print(f"   🌐 WhatsApp Web abierto")
+            subprocess.Popen(["cmd", "/c", "start", "whatsapp://"], shell=True)
+            print(f"   📱 WhatsApp App abierta")
 
             # Mensaje al usuario
             if copiado:
