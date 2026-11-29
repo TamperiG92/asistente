@@ -1125,205 +1125,42 @@ Sé conciso y directo."""
 
     def enviar_whatsapp(self, contacto, mensaje):
         """
-        Envía mensaje de WhatsApp abriendo la APLICACIÓN directamente
+        Envía mensaje de WhatsApp - MODO MANUAL (sin contactos guardados)
+        Siempre abre WhatsApp Web y copia el mensaje al portapapeles
         """
         try:
-            import urllib.parse
-
             print(f"\n🔍 DEBUG - enviar_whatsapp()")
-            print(f"   Contacto recibido: '{contacto}'")
-            print(f"   Mensaje recibido: '{mensaje}'")
+            print(f"   Contacto: '{contacto}'")
+            print(f"   Mensaje: '{mensaje}'")
 
-            # Obtener número del contacto
-            contactos_file = os.path.join(os.path.dirname(__file__), "contactos.json")
-            numero = None
+            # Copiar mensaje al portapapeles
+            try:
+                import pyperclip
+                pyperclip.copy(mensaje)
+                print(f"   ✅ Mensaje copiado al portapapeles")
+                copiado = True
+            except Exception as e:
+                print(f"   ⚠️ No se pudo copiar al portapapeles: {e}")
+                copiado = False
 
-            if os.path.exists(contactos_file):
-                with open(contactos_file, "r", encoding="utf-8") as f:
-                    contactos = json.load(f)
-                print(f"   Contactos disponibles: {list(contactos.keys())}")
-                numero = contactos.get(contacto.lower())
-                print(f"   Número encontrado para '{contacto.lower()}': {numero}")
+            # Abrir WhatsApp Web
+            webbrowser.open("https://web.whatsapp.com")
+            print(f"   🌐 WhatsApp Web abierto")
+
+            # Mensaje al usuario
+            if copiado:
+                self.agregar_mensaje_sistema(f"💬 WhatsApp abierto. Busca '{contacto}' y pega (Ctrl+V): {mensaje}")
             else:
-                print(f"   ❌ Archivo contactos.json no existe")
+                self.agregar_mensaje_sistema(f"💬 WhatsApp abierto. Busca '{contacto}' y escribe: {mensaje}")
 
-            mensaje_encoded = urllib.parse.quote(mensaje)
-
-            # MÉTODO 1: Abrir aplicación de WhatsApp (PREFERIDO)
-            if numero:
-                numero_limpio = numero.replace("+", "").replace(" ", "")
-                # URI para abrir WhatsApp Desktop/App directamente
-                whatsapp_uri = f"whatsapp://send?phone={numero_limpio}&text={mensaje_encoded}"
-                print(f"   URI generada: {whatsapp_uri}")
-
-                try:
-                    # Intentar abrir con la app de WhatsApp
-                    subprocess.Popen(["cmd", "/c", "start", whatsapp_uri], shell=True)
-                    print(f"   ✅ Comando ejecutado - WhatsApp debería abrirse")
-                    self.agregar_mensaje_sistema(f"✅ WhatsApp abierto para {contacto}. Presiona Enter para enviar.")
-                    return True
-                except Exception as e:
-                    print(f"   ⚠️ App WhatsApp no disponible: {e}")
-                    # Fallback a WhatsApp Web
-                    url = f"https://web.whatsapp.com/send?phone={numero_limpio}&text={mensaje_encoded}"
-                    webbrowser.open(url)
-                    print(f"   🌐 Abrí WhatsApp Web como alternativa")
-                    self.agregar_mensaje_sistema(f"🌐 WhatsApp Web abierto para {contacto}")
-                    return True
-            else:
-                # Sin número, abrir WhatsApp Web con el mensaje copiado al portapapeles
-                print(f"   ⚠️ Contacto '{contacto}' no encontrado en contactos.json")
-                print(f"   📋 Abriendo WhatsApp Web para búsqueda manual")
-
-                # Copiar mensaje al portapapeles
-                try:
-                    import pyperclip
-                    pyperclip.copy(mensaje)
-                    print(f"   ✅ Mensaje copiado al portapapeles")
-                except:
-                    pass
-
-                # Abrir WhatsApp Web sin número (pantalla principal)
-                webbrowser.open("https://web.whatsapp.com")
-                self.agregar_mensaje_sistema(f"💬 WhatsApp Web abierto. Busca a '{contacto}' y pega el mensaje: '{mensaje}'")
-                return True
+            return True
 
         except Exception as e:
-            print(f"   ❌ Error al enviar WhatsApp: {e}")
-            self.agregar_mensaje_sistema(f"❌ Error: {e}")
+            print(f"   ❌ Error: {e}")
+            import traceback
+            traceback.print_exc()
+            self.agregar_mensaje_sistema(f"❌ Error al abrir WhatsApp: {e}")
             return False
-            return False
-
-            # MÉTODO 2: Cola de mensajes (CERO INTERRUPCIÓN)
-            try:
-                import json
-                from datetime import datetime
-                cola_path = os.path.join(os.path.dirname(__file__), "cola_whatsapp.json")
-
-                if os.path.exists(cola_path):
-                    with open(cola_path, "r", encoding="utf-8") as f:
-                        cola = json.load(f)
-                else:
-                    cola = []
-
-                cola.append({
-                    "contacto": contacto,
-                    "mensaje": mensaje,
-                    "timestamp": datetime.now().isoformat(),
-                    "enviado": False
-                })
-
-                with open(cola_path, "w", encoding="utf-8") as f:
-                    json.dump(cola, f, indent=2, ensure_ascii=False)
-
-                print(f"✅ Mensaje guardado en cola para {contacto}")
-                return True
-            except:
-                pass
-
-            # MÉTODO 3: pyautogui (INTERRUMPE - Última opción)
-            print("⚠️  Usando método que interrumpe trabajo...")
-            time.sleep(2)
-
-            try:
-                os.startfile("whatsapp://")
-            except:
-                webbrowser.open("https://web.whatsapp.com")
-            time.sleep(5)
-            pyautogui.hotkey('ctrl', 'f')
-            time.sleep(1.5)
-            pyautogui.typewrite(contacto, interval=0.05)
-            time.sleep(2.5)
-            pyautogui.press('enter')
-            time.sleep(1.5)
-            pyautogui.typewrite(mensaje, interval=0.05)
-            time.sleep(0.5)
-            pyautogui.press('enter')
-            return True
-        except:
-            return False
-
-    def obtener_primer_video_youtube(self, query):
-        try:
-            import yt_dlp
-            with yt_dlp.YoutubeDL({'quiet': True, 'extract_flat': True}) as ydl:
-                info = ydl.extract_info(f"ytsearch:{query}", download=False)
-                if info and info.get('entries') and len(info['entries']) > 0:
-                    video = info['entries'][0]
-                    return video.get('url') or video.get('webpage_url')
-        except:
-            pass
-        return None
-
-    def reproducir_youtube(self, query):
-        url = self.obtener_primer_video_youtube(query)
-        chrome = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
-        if url:
-            subprocess.Popen([chrome, url])
-        else:
-            subprocess.Popen([chrome, f"https://www.youtube.com/results?search_query={query}"])
-
-    def reproducir_spotify(self, query, es_mix=False):
-        busqueda = f"This Is {query}" if es_mix else query
-        os.startfile(f"spotify:search:{busqueda}")
-        time.sleep(5)
-        try:
-            wins = pyautogui.getWindowsWithTitle("Spotify")
-            if wins:
-                win = wins[0]
-                win.activate()
-                time.sleep(0.3)
-                pyautogui.click(win.left + win.width // 2, win.top + 10)
-        except:
-            pyautogui.hotkey('alt', 'tab')
-        time.sleep(0.5)
-        pyautogui.press('enter')
-        time.sleep(1)
-        pyautogui.press('enter')
-
-    def cargar_gastos(self):
-        if not os.path.exists(GASTOS_PATH):
-            return []
-        try:
-            with open(GASTOS_PATH, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except:
-            return []
-
-    def guardar_gastos(self, gastos):
-        try:
-            with open(GASTOS_PATH, "w", encoding="utf-8") as f:
-                json.dump(gastos, f, indent=2, ensure_ascii=False)
-            return True
-        except:
-            return False
-
-    def agregar_gasto(self, monto, categoria="general", descripcion=""):
-        gastos = self.cargar_gastos()
-        gastos.append({
-            "fecha": time.strftime("%Y-%m-%d"),
-            "monto": monto,
-            "categoria": categoria.lower(),
-            "descripcion": descripcion
-        })
-        return self.guardar_gastos(gastos)
-
-    def total_gastos_mes(self):
-        gastos = self.cargar_gastos()
-        mes_actual = time.strftime("%Y-%m")
-        del_mes = [g for g in gastos if g["fecha"].startswith(mes_actual)]
-        total = sum(g["monto"] for g in del_mes)
-        return total, del_mes
-
-    def total_gastos_hoy(self):
-        gastos = self.cargar_gastos()
-        hoy = time.strftime("%Y-%m-%d")
-        del_dia = [g for g in gastos if g["fecha"] == hoy]
-        total = sum(g["monto"] for g in del_dia)
-        return total, del_dia
-
-    def gastos_por_categoria(self, gastos):
-        cats = {}
         for g in gastos:
             c = g["categoria"]
             cats[c] = cats.get(c, 0) + g["monto"]
