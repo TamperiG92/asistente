@@ -1943,8 +1943,9 @@ Responde SOLO con el código Python de una función llamada 'protocolo_{nombre.r
                     self.agregar_mensaje_sistema(f"📤 Enviando mensaje a {contacto}...")
                     resultado = self.enviar_whatsapp(contacto, mensaje)
                     print(f"✅ Resultado: {resultado}")
-                    # La función ya muestra el mensaje apropiado vía agregar_mensaje_sistema
-                    return None  # No retornar nada, el mensaje ya fue agregado
+                    if resultado:
+                        return "Listo"  # Respuesta simple, el detalle ya está en agregar_mensaje_sistema
+                    return "Error al abrir WhatsApp"
                 else:
                     return "No entendí a quién quieres enviar el mensaje."
 
