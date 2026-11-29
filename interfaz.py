@@ -1171,10 +1171,22 @@ Sé conciso y directo."""
                     self.agregar_mensaje_sistema(f"🌐 WhatsApp Web abierto para {contacto}")
                     return True
             else:
-                # Sin número, abrir WhatsApp para buscar manualmente
+                # Sin número, abrir WhatsApp Web con el mensaje copiado al portapapeles
                 print(f"   ⚠️ Contacto '{contacto}' no encontrado en contactos.json")
-                self.agregar_mensaje_sistema(f"⚠️ Contacto '{contacto}' no encontrado. Agrégalo a contactos.json")
-                return False
+                print(f"   📋 Abriendo WhatsApp Web para búsqueda manual")
+
+                # Copiar mensaje al portapapeles
+                try:
+                    import pyperclip
+                    pyperclip.copy(mensaje)
+                    print(f"   ✅ Mensaje copiado al portapapeles")
+                except:
+                    pass
+
+                # Abrir WhatsApp Web sin número (pantalla principal)
+                webbrowser.open("https://web.whatsapp.com")
+                self.agregar_mensaje_sistema(f"💬 WhatsApp Web abierto. Busca a '{contacto}' y pega el mensaje: '{mensaje}'")
+                return True
 
         except Exception as e:
             print(f"   ❌ Error al enviar WhatsApp: {e}")
@@ -1931,9 +1943,8 @@ Responde SOLO con el código Python de una función llamada 'protocolo_{nombre.r
                     self.agregar_mensaje_sistema(f"📤 Enviando mensaje a {contacto}...")
                     resultado = self.enviar_whatsapp(contacto, mensaje)
                     print(f"✅ Resultado: {resultado}")
-                    if resultado:
-                        return f"Listo! Abrí WhatsApp para {contacto} con el mensaje '{mensaje}'. Presiona Enter para enviar."
-                    return f"No pude abrir WhatsApp para {contacto}. Verifica que esté instalado o que el contacto esté en contactos.json"
+                    # La función ya muestra el mensaje apropiado vía agregar_mensaje_sistema
+                    return None  # No retornar nada, el mensaje ya fue agregado
                 else:
                     return "No entendí a quién quieres enviar el mensaje."
 
