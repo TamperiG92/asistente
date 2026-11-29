@@ -1125,41 +1125,55 @@ Sé conciso y directo."""
 
     def enviar_whatsapp(self, contacto, mensaje):
         """
-        Envía mensaje de WhatsApp - MODO MANUAL (sin contactos guardados)
-        Siempre abre WhatsApp Web y copia el mensaje al portapapeles
+        Envía mensaje de WhatsApp - 100% AUTOMÁTICO con teclado
         """
         try:
+            import pyautogui
+
             print(f"\n🔍 DEBUG - enviar_whatsapp()")
             print(f"   Contacto: '{contacto}'")
             print(f"   Mensaje: '{mensaje}'")
 
-            # Copiar mensaje al portapapeles
-            try:
-                import pyperclip
-                pyperclip.copy(mensaje)
-                print(f"   ✅ Mensaje copiado al portapapeles")
-                copiado = True
-            except Exception as e:
-                print(f"   ⚠️ No se pudo copiar al portapapeles: {e}")
-                copiado = False
-
-            # Abrir WhatsApp Web
+            # Abrir WhatsApp App
             subprocess.Popen(["cmd", "/c", "start", "whatsapp://"], shell=True)
             print(f"   📱 WhatsApp App abierta")
+            self.agregar_mensaje_sistema(f"📱 Enviando a {contacto}...")
 
-            # Mensaje al usuario
-            if copiado:
-                self.agregar_mensaje_sistema(f"💬 WhatsApp abierto. Busca '{contacto}' y pega (Ctrl+V): {mensaje}")
-            else:
-                self.agregar_mensaje_sistema(f"💬 WhatsApp abierto. Busca '{contacto}' y escribe: {mensaje}")
+            # Esperar a que cargue WhatsApp
+            time.sleep(3)
 
+            # Buscar contacto (Ctrl+F)
+            print(f"   🔍 Buscando contacto...")
+            pyautogui.hotkey('ctrl', 'f')
+            time.sleep(0.5)
+
+            # Escribir nombre del contacto
+            pyautogui.write(contacto, interval=0.05)
+            print(f"   ⌨️ Nombre escrito: {contacto}")
+            time.sleep(1)
+
+            # Enter para abrir el chat
+            pyautogui.press('enter')
+            print(f"   ✅ Chat abierto")
+            time.sleep(1)
+
+            # Escribir mensaje
+            pyautogui.write(mensaje, interval=0.03)
+            print(f"   💬 Mensaje escrito: {mensaje}")
+            time.sleep(0.5)
+
+            # Enter para enviar
+            pyautogui.press('enter')
+            print(f"   ✅ Mensaje enviado!")
+
+            self.agregar_mensaje_sistema(f"✅ Mensaje enviado a {contacto}")
             return True
 
         except Exception as e:
             print(f"   ❌ Error: {e}")
             import traceback
             traceback.print_exc()
-            self.agregar_mensaje_sistema(f"❌ Error al abrir WhatsApp: {e}")
+            self.agregar_mensaje_sistema(f"❌ Error al enviar: {e}")
             return False
         for g in gastos:
             c = g["categoria"]
